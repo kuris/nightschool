@@ -32,12 +32,91 @@ window.CCTV = (() => {
   const $ = s => document.querySelector(s);
 
   function svgFallback(cam) {
+    if (cam.id === 'cam09') {
+      // CAM 09: 운동장 (축구 골대, 국기 게양대, 본관 건물 실루엣, 트랙, 빗줄기)
+      return `<svg viewBox="0 0 640 360" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <radialGradient id="fg09" cx="50%" cy="35%" r="75%">
+            <stop offset="0%" stop-color="#1e3829"/><stop offset="60%" stop-color="#0b1711"/><stop offset="100%" stop-color="#030705"/>
+          </radialGradient>
+        </defs>
+        <rect width="640" height="360" fill="url(#fg09)"/>
+        <!-- 밤하늘 및 구름 -->
+        <rect width="640" height="175" fill="#07100b" opacity=".75"/>
+        <!-- 본관 건물 실루엣 -->
+        <rect x="60" y="92" width="520" height="84" fill="#0e1c14" stroke="#223d2e" stroke-width="1.5"/>
+        <rect x="295" y="74" width="50" height="18" fill="#0e1c14" stroke="#223d2e"/>
+        <!-- 교실 창문 그리드 -->
+        <g fill="#152b1f" stroke="#254735" stroke-width="1">
+          <rect x="85" y="106" width="28" height="16"/><rect x="125" y="106" width="28" height="16"/><rect x="165" y="106" width="28" height="16"/>
+          <rect x="205" y="106" width="28" height="16"/><rect x="245" y="106" width="28" height="16"/>
+          <rect x="365" y="106" width="28" height="16"/><rect x="405" y="106" width="28" height="16"/><rect x="445" y="106" width="28" height="16"/>
+          <rect x="485" y="106" width="28" height="16"/><rect x="525" y="106" width="28" height="16"/>
+          <rect x="85" y="136" width="28" height="16"/><rect x="125" y="136" width="28" height="16"/><rect x="165" y="136" width="28" height="16"/>
+          <rect x="205" y="136" width="28" height="16" fill="#2c5940"/><rect x="245" y="136" width="28" height="16"/>
+          <rect x="365" y="136" width="28" height="16"/><rect x="405" y="136" width="28" height="16"/><rect x="445" y="136" width="28" height="16"/>
+          <rect x="485" y="136" width="28" height="16"/><rect x="525" y="136" width="28" height="16"/>
+        </g>
+        <!-- 구령대 & 국기 게양대 -->
+        <rect x="280" y="160" width="80" height="18" fill="#13261c" stroke="#2a4d3a"/>
+        <line x1="320" y1="30" x2="320" y2="160" stroke="#3c6e52" stroke-width="2.5"/>
+        <polygon points="320,34 348,40 320,48" fill="#274a37"/>
+        <!-- 운동장 트랙 원근 -->
+        <ellipse cx="320" cy="310" rx="340" ry="110" fill="none" stroke="#1e3a2b" stroke-width="18"/>
+        <ellipse cx="320" cy="310" rx="340" ry="110" fill="none" stroke="#2b543e" stroke-width="1.5" stroke-dasharray="10 8"/>
+        <!-- 좌측 축구 골대 -->
+        <path d="M90 250 L90 198 L175 198 L175 250" fill="none" stroke="#477a5e" stroke-width="3"/>
+        <path d="M90 198 L72 212 L72 256 L90 250 M175 198 L158 212 L158 256 L175 250 M72 212 L158 212" fill="none" stroke="#2f5741" stroke-width="1.2"/>
+        <!-- 가로등 불빛 -->
+        <circle cx="560" cy="65" r="42" fill="#4ade80" opacity=".08"/>
+        <circle cx="560" cy="65" r="6" fill="#a7f3d0" opacity=".65"/>
+        <line x1="560" y1="65" x2="560" y2="215" stroke="#2c4f3b" stroke-width="3"/>
+      </svg>`;
+    }
+    if (cam.id === 'cam11') {
+      // CAM 11: 지하 창고 (콘크리트 기둥, 천장 배관, 쌓아둔 낡은 책걸상, 철망 문, 알전구)
+      return `<svg viewBox="0 0 640 360" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <radialGradient id="fg11" cx="50%" cy="22%" r="72%">
+            <stop offset="0%" stop-color="#223b2d"/><stop offset="55%" stop-color="#0b1510"/><stop offset="100%" stop-color="#030605"/>
+          </radialGradient>
+        </defs>
+        <rect width="640" height="360" fill="url(#fg11)"/>
+        <!-- 원근 벽/바닥/천장 -->
+        <polygon points="0,0 175,92 175,260 0,360" fill="#0c1712" stroke="#1b3025" stroke-width="1.5"/>
+        <polygon points="640,0 465,92 465,260 640,360" fill="#0b1510" stroke="#1b3025" stroke-width="1.5"/>
+        <rect x="175" y="92" width="290" height="168" fill="#08100c" stroke="#1f382b" stroke-width="1.5"/>
+        <!-- 천장 보일러 배관 -->
+        <line x1="0" y1="32" x2="640" y2="32" stroke="#254233" stroke-width="8"/>
+        <line x1="0" y1="48" x2="640" y2="48" stroke="#1a3025" stroke-width="5"/>
+        <line x1="200" y1="32" x2="200" y2="92" stroke="#213b2d" stroke-width="4"/>
+        <line x1="440" y1="32" x2="440" y2="92" stroke="#213b2d" stroke-width="4"/>
+        <!-- 안쪽 철제 창고 문 -->
+        <rect x="275" y="118" width="90" height="142" fill="#050a07" stroke="#2d523e" stroke-width="2.5"/>
+        <line x1="275" y1="154" x2="365" y2="154" stroke="#213d2e" stroke-width="1.5"/>
+        <line x1="275" y1="190" x2="365" y2="190" stroke="#213d2e" stroke-width="1.5"/>
+        <line x1="275" y1="226" x2="365" y2="226" stroke="#213d2e" stroke-width="1.5"/>
+        <circle cx="352" cy="192" r="3" fill="#4ade80" opacity=".5"/>
+        <!-- 쌓아둔 폐기 책걸상 실루엣 (좌) -->
+        <g fill="#122119" stroke="#284737" stroke-width="1.5">
+          <rect x="42" y="210" width="84" height="10"/><line x1="50" y1="220" x2="50" y2="286"/><line x1="118" y1="220" x2="118" y2="286"/>
+          <rect x="58" y="168" width="76" height="9" transform="rotate(-6 96 172)"/>
+          <line x1="66" y1="178" x2="62" y2="212"/><line x1="126" y1="174" x2="122" y2="210"/>
+          <rect x="135" y="228" width="60" height="48" fill="#0e1b14"/>
+        </g>
+        <!-- 보일러 탱크 & 캐비닛 (우) -->
+        <rect x="492" y="138" width="82" height="146" fill="#101f17" stroke="#294a38" stroke-width="1.5"/>
+        <line x1="533" y1="138" x2="533" y2="284" stroke="#213b2d" stroke-width="1.5"/>
+        <rect x="442" y="215" width="42" height="58" fill="#0d1812" stroke="#234030"/>
+        <!-- 천장 알전구 & 희미한 빛 -->
+        <line x1="320" y1="0" x2="320" y2="68" stroke="#2e5440" stroke-width="2"/>
+        <circle cx="320" cy="72" r="5" fill="#bbf7d0" opacity=".7"/>
+        <circle cx="320" cy="72" r="56" fill="#4ade80" opacity=".06"/>
+      </svg>`;
+    }
     const label = cam.code + ' ' + cam.name;
     return `<svg viewBox="0 0 640 360" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
       <rect width="640" height="360" fill="#09120e"/>
-      <polygon points="80,360 220,120 420,120 560,360" fill="#101d17" stroke="#1e3529" stroke-width="2"/>
-      <rect x="220" y="60" width="200" height="120" fill="#070e0b" stroke="#1e3529" stroke-width="2"/>
-      <line x1="0" y1="240" x2="640" y2="240" stroke="#15261e" stroke-dasharray="6 6"/>
       <text x="320" y="190" text-anchor="middle" fill="#2c5940" font-family="monospace" font-size="18">${label}</text>
     </svg>`;
   }
@@ -235,7 +314,13 @@ window.CCTV = (() => {
     const wrap = $('#cctv-img-wrap');
     if (wrap) {
       if (cam.img) {
-        wrap.innerHTML = `<img src="${cam.img}" alt="${cam.name}" onerror="this.style.display='none'">`;
+        const fx = {
+          cam03: 'transform:scaleX(-1) scale(1.06);filter:grayscale(.8) sepia(.2) hue-rotate(90deg) contrast(1.3) brightness(.84);',
+          cam04: 'transform:scale(1.12);transform-origin:60% 45%;filter:grayscale(.85) sepia(.25) hue-rotate(80deg) contrast(1.38) brightness(.75);',
+          cam05: 'transform:scaleX(-1) scale(1.15);transform-origin:35% 50%;filter:grayscale(.9) hue-rotate(110deg) contrast(1.45) brightness(.68);',
+          cam12: 'transform:scaleX(-1) scale(1.08);filter:grayscale(.82) sepia(.22) hue-rotate(85deg) contrast(1.32) brightness(.78);'
+        }[cam.id] || '';
+        wrap.innerHTML = `<img src="${cam.img}" alt="${cam.name}" style="${fx}" onerror="this.style.display='none'">`;
       } else {
         wrap.innerHTML = svgFallback(cam);
       }
