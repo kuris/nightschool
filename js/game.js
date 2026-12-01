@@ -1,0 +1,802 @@
+/* =========================================================
+ *  야간 검문소: 전설의 고향 — 게임 로직
+ * ========================================================= */
+(() => {
+  'use strict';
+  const D = window.GAME_DATA;
+  const CFG = D.config;
+  const IMG_DIR = 'assets/img/';
+  const $ = (s, r = document) => r.querySelector(s);
+  const el = (tag, cls, html) => { const n = document.createElement(tag); if (cls) n.className = cls; if (html != null) n.innerHTML = html; return n; };
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const isMobile = () => window.matchMedia('(max-width: 768px)').matches;
+  const FORM_NAMES = { gumiho: '아홉 꼬리의 여우 — 구미호(九尾狐)', wonhon: '피눈물 흘리는 원혼(冤魂)', dokkaebi: '뿔 달린 도깨비' };
+
+  /* ---------------- 상태 ---------------- */
+  let S = null;          // 저장되는 진행 상태
+  let cur = null;        // 현재 손님 런타임
+  let busy = false;
+  let zTop = 20;
+  let mirrorActive = false;
+  const docs = {};
+
+  const newState = () => ({
+    dayIdx: 0, coins: CFG.startCoins, warnings: 0, corruption: 0,
+    flags: {}, stats: { correct: 0, wrong: 0, total: 0 }, dayLog: null, visitorIdx: 0
+  });
+  const day = () => D.days[S.dayIdx];
+
+  /* ---------------- 이미지 탐색 (생성 이미지 → 없으면 SVG) ---------------- */
+  const imgCache = {};
+  function findImage(base) {
+    if (imgCache[base] !== undefined) return Promise.resolve(imgCache[base]);
+    const file = (D.images || {})[base];
+    if (!file) { imgCache[base] = null; return Promise.resolve(null); }
+    return new Promise(resolve => {
+      const src = IMG_DIR + file;
+      const im = new Image();
+      im.onload = () => { imgCache[base] = src; resolve(src); };
+      im.onerror = () => { imgCache[base] = null; resolve(null); };
+      im.src = src;
+    });
+  }
+  function preloadArt() {
+    findImage('title').then(src => { if (src) { const t = $('#screen-title'); t.style.setProperty('--title-img', `url("${src}")`); t.classList.add('has-img'); } });
+    findImage('scene-bg').then(src => { if (src) { const s = $('#scene'); s.style.setProperty('--scene-img', `url("${src}")`); s.classList.add('has-img'); } });
+    findImage('desk').then(src => { if (src) { const d = $('#desk-surface'); d.style.setProperty('--desk-img', `url("${src}")`); d.classList.add('has-img'); } });
+    D.days.forEach(d => d.visitors.forEach(v => { findImage(v.id); if (v.trueForm) findImage(v.id + '-true'); }));
+  }
+  /* 반환: { html, img } — 일러스트가 없으면 SVG.
+   * 본모습 일러스트가 없고 인간 일러스트만 있으면 인간 일러스트에 요괴 필터/덧칠을 입혀 일관성 유지 */
+  async function portraitHTML(v, form) {
+    const human = await findImage(v.id);
+    if (!form) return human ? { html: `<img src="${human}" alt="" draggable="false">`, img: true } : { html: Portraits.render(v.look, null), img: false };
+    const tsrc = await findImage(v.id + '-true');
+    if (tsrc) return { html: `<img src="${tsrc}" alt="" draggable="false">`, img: true };
+    if (human) return { html: `<img class="morph morph-${form}" src="${human}" alt="" draggable="false"><div class="morph-fx morph-fx-${form}"></div>`, img: true };
+    return { html: Portraits.render(v.look, form), img: false };
+  }
+
+  /* ---------------- 화면 전환 ---------------- */
+  function show(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    $('#' + id).classList.add('active');
+  }
+
+  /* ---------------- 토스트 / 모달 ---------------- */
+  function toast(msg, type = '', ms = 3200) {
+    const t = el('div', 'toast ' + type, msg);
+    $('#toast-layer').appendChild(t);
+    setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 400); }, ms);
+  }
+  function openModal(html) {
+    $('#modal-body').innerHTML = html;
+    $('#modal').classList.add('open');
+    $('#modal').setAttribute('aria-hidden', 'false');
+  }
+  function closeModal() { $('#modal').classList.remove('open'); $('#modal').setAttribute('aria-hidden', 'true'); }
+  function flash(type) {
+    const f = $('#fx-flash');
+    f.className = ''; void f.offsetWidth; f.className = type;
+  }
+
+  /* ---------------- 사운드 설정 ---------------- */
+  function syncSoundButtons() {
+    const m = Sound.muted;
+    ['#btn-mute', '#btn-mute-title'].forEach(s => { const b = $(s); b.textContent = m ? '🔇' : '🔊'; b.classList.toggle('off', m); });
+    $('#btn-ambient').classList.toggle('off', !Sound.ambientOn);
+  }
+  function toggleMute() {
+    Sound.resume();
+    Sound.setMuted(!Sound.muted);
+    Store.setSettings({ muted: Sound.muted });
+    syncSoundButtons();
+  }
+  function toggleAmbient() {
+    Sound.resume();
+    Sound.setAmbient(!Sound.ambientOn);
+    Store.setSettings({ ambient: Sound.ambientOn });
+    syncSoundButtons();
+    toast(Sound.ambientOn ? '🦗 귀뚜라미 소리를 켰다.' : '귀뚜라미 소리를 껐다.', '', 1600);
+  }
+
+  /* =========================================================
+   *  타이틀
+   * ========================================================= */
+  function refreshTitle() {
+    $('#btn-continue').disabled = !Store.getSave();
+    $('#codex-count').textContent = `(${Store.getLore().length}/${D.lore.length})`;
+  }
+  function newGame() {
+    Sound.resume(); Sound.click();
+    S = newState();
+    Store.setSave(S);
+    goIntro();
+  }
+  function continueGame() {
+    Sound.resume(); Sound.click();
+    const s = Store.getSave();
+    if (!s) return;
+    S = Object.assign(newState(), s);
+    goIntro();
+  }
+
+  /* =========================================================
+   *  일차 소개
+   * ========================================================= */
+  function rulesListHTML(d) {
+    return `<ol class="rules-list">${d.rules.map(r => `<li class="${r.isNew ? 'new' : ''} ${r.hint ? 'hint' : ''}">${r.text}</li>`).join('')}</ol>`;
+  }
+  function goIntro() {
+    const d = day();
+    if (!S.dayLog || S.dayLog.day !== S.dayIdx) {
+      S.dayLog = { day: S.dayIdx, entries: [], income: [] };
+      S.visitorIdx = 0;
+    }
+    $('#screen-intro').dataset.day = d.id;
+    $('#intro-hanja').textContent = d.hanja;
+    $('#intro-title').textContent = d.title;
+    $('#intro-sub').textContent = `${d.subtitle} · ${d.date}`;
+    $('#intro-story').innerHTML = d.intro.map(p => `<p>${p}</p>`).join('');
+
+    // 특수 이벤트 (조건 플래그)
+    const evBox = $('#intro-events'); evBox.innerHTML = '';
+    (d.events || []).forEach(ev => {
+      if (ev.requireFlag && !S.flags[ev.requireFlag]) return;
+      const key = 'event_' + ev.id;
+      if (!S.flags[key]) {
+        S.flags[key] = true;
+        if (ev.coins) S.dayLog.income.push({ label: ev.title, amount: ev.coins });
+      }
+      evBox.appendChild(el('div', 'event', `<h4>${ev.title}</h4>${ev.text}${ev.coins ? ` <span class="coins">(+${ev.coins}냥)</span>` : ''}`));
+    });
+
+    $('#intro-bang').innerHTML = `<h3>관아 방(榜) <small>${d.date}</small></h3>${rulesListHTML(d)}`;
+    Store.setSave(S);
+    show('screen-intro');
+    Sound.resume(); Sound.gong();
+  }
+
+  /* =========================================================
+   *  검문 — 일차 시작
+   * ========================================================= */
+  function startDay() {
+    Sound.resume(); Sound.click();
+    if (!Sound.ambientOn) Sound.setAmbient(false);
+    Sound.startAmbient();
+    const d = day();
+    $('#tb-day').textContent = d.title;
+    $('#tb-date').textContent = d.date;
+    $('#rules-panel').innerHTML = `<h3>관아 방(榜) <small>${d.date}</small></h3>${rulesListHTML(d)}`;
+    $('#screen-game').classList.toggle('day3', d.id === 3);
+    const mb = $('#btn-mirror');
+    mb.classList.toggle('locked', d.mirror === 'locked');
+    mb.classList.toggle('pulse', d.mirror === 'rule');
+    setMirror(false);
+    updateTopbar();
+    clearDesk(true);
+    show('screen-game');
+    $('#desk-hint').classList.remove('hide');
+    setTimeout(nextVisitor, 700);
+  }
+  function updateTopbar() {
+    const d = day();
+    $('#tb-coins').textContent = S.coins;
+    $('#tb-warn').textContent = S.warnings;
+    $('#tb-visitor').textContent = `손님 ${Math.min(S.visitorIdx + 1, d.visitors.length)} / ${d.visitors.length}`;
+  }
+  function bumpStat(sel) { const n = $(sel).parentElement; n.classList.remove('bump'); void n.offsetWidth; n.classList.add('bump'); }
+
+  /* =========================================================
+   *  손님 등장
+   * ========================================================= */
+  async function nextVisitor() {
+    const d = day();
+    if (S.visitorIdx >= d.visitors.length) return endDay();
+    const v = d.visitors[S.visitorIdx];
+    cur = { v, revealed: false, decided: false, asked: new Set() };
+    busy = false;
+    updateTopbar();
+    setMirror(false);
+    $('#scene-caption').className = 'scene-caption';
+    $('#lens').classList.remove('yokai');
+    $('#lens-caption').textContent = '';
+    $('#reveal').classList.remove('yokai', 'full');
+
+    const [h, t] = await Promise.all([portraitHTML(v, null), portraitHTML(v, v.trueForm)]);
+    const ph = $('#portrait-human'), pt = $('#portrait-true');
+    ph.innerHTML = h.html; pt.innerHTML = t.html;
+    [[ph, h], [pt, t]].forEach(([p, r]) => { p.className = 'portrait-wrap' + (r.img ? ' img' : ''); void p.offsetWidth; p.classList.add('enter'); });
+    $('#reveal').classList.toggle('yokai', !!v.trueForm);
+
+    Sound.knock();
+    setTimeout(() => { spawnDocs(v); Sound.paper(); }, 450);
+    renderQuestions();
+    say(v.title, v.dialogue);
+    lockStamps(false);
+  }
+
+  /* ---------------- 대사 (타자기) ---------------- */
+  let typeTimer = null, sayQueue = [], typing = false, fullText = '';
+  function say(name, lines, response = false) {
+    $('#speech-name').textContent = name;
+    $('#speech').classList.toggle('response', response);
+    sayQueue = Array.isArray(lines) ? lines.slice() : [lines];
+    nextLine();
+  }
+  function nextLine() {
+    const txt = sayQueue.shift();
+    if (txt == null) return;
+    clearInterval(typeTimer);
+    const box = $('#speech-text');
+    fullText = txt; box.textContent = ''; typing = true;
+    $('#speech').classList.remove('has-more');
+    let i = 0;
+    typeTimer = setInterval(() => {
+      i++;
+      box.textContent = fullText.slice(0, i);
+      if (i % 3 === 0) Sound.blip();
+      if (i >= fullText.length) finishTyping();
+    }, 26);
+  }
+  function finishTyping() {
+    clearInterval(typeTimer); typing = false;
+    $('#speech-text').textContent = fullText;
+    $('#speech').classList.toggle('has-more', sayQueue.length > 0);
+  }
+  function onSpeechClick() {
+    if (typing) finishTyping();
+    else if (sayQueue.length) { Sound.paperSoft(); nextLine(); }
+  }
+
+  /* ---------------- 질문 ---------------- */
+  function renderQuestions() {
+    const box = $('#question-list'); box.innerHTML = '';
+    (cur.v.questions || []).forEach((q, i) => {
+      const b = el('button', 'q-chip', '💬 ' + q.q);
+      b.addEventListener('click', () => {
+        if (!cur || cur.decided) return;
+        Sound.click();
+        cur.asked.add(i); b.classList.add('asked');
+        $('#speech-name').textContent = cur.v.title;
+        sayQueue = [];
+        $('#speech').classList.remove('response');
+        sayQueue = [q.a]; nextLine();
+      });
+      box.appendChild(b);
+    });
+  }
+
+  /* =========================================================
+   *  책상 & 서류
+   * ========================================================= */
+  const field = (lbl, val) => `<div class="field"><span class="lbl">${lbl}</span><span class="val">${val}</span></div>`;
+  const sealHTML = (txt) => txt ? `<span class="seal-mark">${txt}</span>` : `<span class="seal-none">직인 없음</span>`;
+
+  function makeHopae(h) {
+    return `<div class="doc-title">號牌</div>
+      ${field('성명(姓名)', h.name)}${field('생년(生年)', h.birth)}${field('거주(居住)', h.home)}${field('직역(職役)', h.job)}
+      <div class="seal-row">${sealHTML(h.seal)}</div>`;
+  }
+  function makePermit(p) {
+    return `<div class="doc-title">夜間通行帖</div><div class="doc-sub">야간 통행첩 · 당일 한정</div>
+      ${field('성명', p.name)}${field('거주', p.home)}${field('목적', p.purpose)}${field('기한', p.date)}
+      <div class="seal-row"><span>고갯마루 초소 제출용</span>${sealHTML(p.seal)}</div>`;
+  }
+  function registryEntries() { return D.registry.filter(r => r.fromDay <= day().id); }
+  function makeRegistry() {
+    const rows = registryEntries().map(r => `<tr class="${r.fromDay === day().id ? 'fresh' : ''}"><td class="nm">${r.name}</td><td>${r.home}</td><td>${r.date}<br><small>${r.cause}</small></td></tr>`).join('');
+    return `<div class="doc-title">縣監 殺生簿 <small>최근 사망자 명부</small></div>
+      <table class="reg-table"><thead><tr><th>성명</th><th>거주</th><th>사망일 · 사인</th></tr></thead><tbody>${rows}</tbody></table>`;
+  }
+  function makeRulesDoc() {
+    const d = day();
+    return `<div class="doc-title">관아 방(榜)</div><small>${d.date}</small>${rulesListHTML(d)}`;
+  }
+
+  function clearDesk(instant) {
+    Object.keys(docs).forEach(k => {
+      const n = docs[k];
+      if (instant) n.remove();
+      else { n.classList.remove('slide-in'); n.classList.add('slide-out'); setTimeout(() => n.remove(), 450); }
+      delete docs[k];
+    });
+    $('#desk-tabs').innerHTML = '';
+  }
+
+  const LAYOUT = {
+    pc: { hopae: [0.04, 0.06], permit: [0.27, 0.04], registry: [0.6, 0.05], pouch: [0.06, 0.66], rules: [0.3, 0.3] },
+    mobile: { hopae: [0.03, 0.04], permit: [0.36, 0.05], registry: [0.12, 0.1], pouch: [0.62, 0.55], rules: [0.08, 0.06] }
+  };
+  function spawnDocs(v) {
+    const d = day();
+    const list = [
+      { key: 'hopae', label: '호패', cls: 'hopae', html: makeHopae(v.hopae) },
+      { key: 'permit', label: '통행첩', cls: 'permit paper', html: makePermit(v.permit) }
+    ];
+    if (d.registry) list.push({ key: 'registry', label: '살생부', cls: 'registry paper', html: makeRegistry() });
+    if (v.bribe) list.push({ key: 'pouch', label: '엽전 꾸러미', cls: 'pouch', html: `<div><b>${v.bribe.amount}냥</b>엽전 꾸러미<br><small>통과시키면 내 것</small></div>` });
+    list.push({ key: 'rules', label: '방(규칙)', cls: 'rules-doc paper', html: makeRulesDoc(), mobileOnly: true });
+
+    const surf = $('#desk-surface');
+    const lay = isMobile() ? LAYOUT.mobile : LAYOUT.pc;
+    const tabs = $('#desk-tabs');
+    list.forEach((it, i) => {
+      if (it.mobileOnly && !isMobile()) {
+        // PC에서는 방을 좌측 패널로 대신하므로 서류를 만들지 않음 (탭도 숨김)
+      } else {
+        const n = el('div', 'doc slide-in ' + it.cls, it.html);
+        n.dataset.key = it.key;
+        n.style.setProperty('--rot', ((Math.random() * 6) - 3).toFixed(1) + 'deg');
+        n.style.animationDelay = (i * 0.08) + 's';
+        surf.appendChild(n);
+        const [px, py] = lay[it.key];
+        setPos(n, px * surf.clientWidth, py * surf.clientHeight);
+        n.style.zIndex = ++zTop;
+        makeDraggable(n);
+        docs[it.key] = n;
+      }
+      const tab = el('button', 'desk-tab' + (it.mobileOnly ? ' mobile-only' : ''), it.label);
+      tab.dataset.key = it.key;
+      tab.addEventListener('click', () => focusDoc(it.key));
+      tabs.appendChild(tab);
+    });
+    // 모바일: 기본으로 호패와 통행첩을 앞에
+    if (isMobile()) { bringToFront(docs.hopae); }
+  }
+  function setPos(n, x, y) {
+    const surf = $('#desk-surface');
+    const W = surf.clientWidth, H = surf.clientHeight, w = n.offsetWidth, h = n.offsetHeight;
+    x = clamp(x, -w * 0.35, Math.max(0, W - w * 0.65));
+    y = clamp(y, -h * 0.2, Math.max(0, H - Math.min(h, 80)));
+    n.style.left = x + 'px'; n.style.top = y + 'px';
+  }
+  function bringToFront(n) {
+    if (!n) return;
+    n.style.zIndex = ++zTop;
+    document.querySelectorAll('.desk-tab').forEach(t => t.classList.toggle('active', t.dataset.key === n.dataset.key));
+  }
+  function focusDoc(key) {
+    const n = docs[key];
+    if (!n) return;
+    Sound.paperSoft();
+    bringToFront(n);
+    if (isMobile()) {
+      const surf = $('#desk-surface');
+      setPos(n, (surf.clientWidth - n.offsetWidth) / 2, 8);
+    }
+    n.classList.remove('focus'); void n.offsetWidth; n.classList.add('focus');
+  }
+  function makeDraggable(n) {
+    n.addEventListener('pointerdown', e => {
+      if (e.button != null && e.button > 0) return;
+      e.preventDefault();
+      bringToFront(n);
+      $('#desk-hint').classList.add('hide');
+      const sx = e.clientX, sy = e.clientY, ox = n.offsetLeft, oy = n.offsetTop;
+      let moved = false;
+      try { n.setPointerCapture(e.pointerId); } catch (err) {}
+      n.classList.add('dragging');
+      const move = ev => {
+        const dx = ev.clientX - sx, dy = ev.clientY - sy;
+        if (!moved && Math.hypot(dx, dy) > 4) { moved = true; Sound.paperSoft(); }
+        setPos(n, ox + dx, oy + dy);
+      };
+      const up = () => {
+        n.classList.remove('dragging');
+        n.removeEventListener('pointermove', move);
+        n.removeEventListener('pointerup', up);
+        n.removeEventListener('pointercancel', up);
+      };
+      n.addEventListener('pointermove', move);
+      n.addEventListener('pointerup', up);
+      n.addEventListener('pointercancel', up);
+    });
+  }
+
+  /* =========================================================
+   *  청동거울 (업경대)
+   * ========================================================= */
+  let lensPos = { x: 0, y: 0 };
+  function lensRadius() { return $('#lens').offsetWidth / 2 || 60; }
+  function faceCenter() {
+    const scene = $('#scene').getBoundingClientRect();
+    const p = $('#portrait-human').getBoundingClientRect();
+    return { x: p.left - scene.left + p.width * 0.5, y: p.top - scene.top + p.height * 0.38 };
+  }
+  function setMirror(on) {
+    mirrorActive = on;
+    $('#booth').classList.toggle('mirror-on', on);
+    $('#btn-mirror').classList.toggle('active', on);
+    if (on) {
+      const fc = faceCenter();
+      moveLens(fc.x + 30, fc.y + 20);
+    } else {
+      $('#reveal').style.clipPath = 'circle(0px at -200px -200px)';
+    }
+  }
+  function toggleMirror() {
+    Sound.resume();
+    const d = day();
+    if (d.mirror === 'locked') {
+      Sound.wrong();
+      toast('🔒 아직 관아에서 업경대를 내려주지 않았다. (제2야부터 사용 가능)', 'bad');
+      return;
+    }
+    if (!cur || cur.decided) return;
+    setMirror(!mirrorActive);
+    if (mirrorActive) { Sound.reveal(); toast(isMobile() ? '거울을 손님 얼굴 위로 끌어 보세요.' : '거울을 손님 얼굴 위로 가져가 보세요.', '', 1800); }
+  }
+  function moveLens(x, y) {
+    const scene = $('#scene');
+    x = clamp(x, 0, scene.clientWidth); y = clamp(y, 0, scene.clientHeight);
+    lensPos = { x, y };
+    const lens = $('#lens');
+    lens.style.left = x + 'px'; lens.style.top = y + 'px';
+    const r = lensRadius();
+    $('#reveal').style.clipPath = `circle(${r}px at ${x}px ${y}px)`;
+    checkReveal();
+  }
+  function checkReveal() {
+    if (!cur || cur.revealed || cur.decided) return;
+    const fc = faceCenter();
+    if (Math.hypot(fc.x - lensPos.x, fc.y - lensPos.y) < lensRadius() * 0.7) {
+      cur.revealed = true;
+      const v = cur.v, cap = $('#scene-caption'), lc = $('#lens-caption');
+      if (v.trueForm) {
+        Sound.eerie(); Sound.vibrate([90, 40, 180]);
+        $('#lens').classList.add('yokai');
+        lc.textContent = '본모습이 비친다!';
+        cap.textContent = '⚠ ' + FORM_NAMES[v.trueForm];
+        cap.className = 'scene-caption show';
+        $('#booth').classList.add('shake'); setTimeout(() => $('#booth').classList.remove('shake'), 500);
+      } else {
+        Sound.good();
+        lc.textContent = '평범한 사람';
+        cap.textContent = '거울 속 모습: 평범한 사람이다';
+        cap.className = 'scene-caption show human';
+        setTimeout(() => cap.classList.remove('show'), 2200);
+      }
+    }
+  }
+  function bindLens() {
+    const scene = $('#scene');
+    let dragging = false;
+    const rel = e => { const r = scene.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+    scene.addEventListener('pointerdown', e => {
+      if (!mirrorActive) return;
+      dragging = true;
+      try { scene.setPointerCapture(e.pointerId); } catch (err) {}
+      const p = rel(e); moveLens(p.x, p.y);
+    });
+    scene.addEventListener('pointermove', e => {
+      if (!mirrorActive) return;
+      if (dragging || e.pointerType === 'mouse') { const p = rel(e); moveLens(p.x, p.y); }
+    });
+    const end = () => { dragging = false; };
+    scene.addEventListener('pointerup', end);
+    scene.addEventListener('pointercancel', end);
+  }
+
+  /* =========================================================
+   *  도장 & 판정
+   * ========================================================= */
+  function lockStamps(lock) { $('#btn-pass').disabled = lock; $('#btn-deny').disabled = lock; }
+
+  function decide(choice) {
+    if (!cur || cur.decided || busy) return;
+    Sound.resume();
+    cur.decided = true; busy = true;
+    lockStamps(true);
+    finishTyping(); sayQueue = [];
+    setMirror(false);
+
+    const btn = choice === 'pass' ? $('#btn-pass') : $('#btn-deny');
+    btn.classList.add('pressed'); setTimeout(() => btn.classList.remove('pressed'), 200);
+
+    const permit = docs.permit;
+    if (permit) {
+      bringToFront(permit);
+      if (isMobile()) { const surf = $('#desk-surface'); setPos(permit, (surf.clientWidth - permit.offsetWidth) / 2, 10); }
+      const mark = el('div', 'stamp-mark ' + choice, choice === 'pass' ? '通' : '禁');
+      mark.style.setProperty('--srot', (Math.random() * 24 - 12).toFixed(1) + 'deg');
+      setTimeout(() => {
+        permit.appendChild(mark);
+        Sound.stamp(); Sound.vibrate(45);
+        const surf = $('#desk-surface'); surf.classList.remove('thud'); void surf.offsetWidth; surf.classList.add('thud');
+      }, 120);
+    }
+    setTimeout(() => resolveDecision(choice), 750);
+  }
+
+  function getOutcome(v, choice) {
+    const base = (v.outcomes && v.outcomes[choice]) || {};
+    const o = Object.assign({ rewards: [], coins: [], flags: [], corruption: 0 }, JSON.parse(JSON.stringify(base)));
+    o.correct = base.correct !== undefined ? base.correct : (choice === v.verdict);
+    if (!o.correct && !o.citation) o.citation = choice === 'pass' ? (v.violation || '규정 위반자 통과') : '결격 사유 없는 백성을 반려함 (오판)';
+    o.line = (v.lines && v.lines[choice]) || '...';
+    o.epilogue = (v.epilogue && v.epilogue[choice]) || '';
+    if (choice === 'deny' && cur.revealed && v.mirrorBonus) o.rewards.push(v.mirrorBonus);
+    if (choice === 'pass' && v.bribe) { o.bribe = v.bribe.amount; o.corruption += 1; }
+    return o;
+  }
+
+  async function resolveDecision(choice) {
+    const v = cur.v;
+    const o = getOutcome(v, choice);
+    S.stats.total++;
+    if (o.correct) S.stats.correct++; else { S.stats.wrong++; S.warnings++; }
+    o.flags.forEach(f => { S.flags[f] = true; });
+    S.corruption += o.corruption;
+
+    S.dayLog.entries.push({
+      id: v.id, name: v.permit.name, choice, correct: o.correct, citation: o.citation || null,
+      rewards: o.rewards, coins: o.coins, bribe: o.bribe || 0, epilogue: o.epilogue
+    });
+
+    // 구미호 통과 → 배드엔딩 직행
+    if (o.ending === 'eaten') return gumihoEnding(v, o);
+
+    say(v.title, o.line, true);
+    if (o.fx === 'eerie' || (v.trueForm && cur.revealed && choice === 'deny')) { Sound.eerie(); Sound.vibrate([60, 40, 120]); }
+    if (o.fx === 'wisp') { Sound.wisp(); flash('wisp'); }
+
+    if (!o.correct) {
+      Sound.wrong(); Sound.vibrate([30, 60, 30]);
+      showCitation(o.citation);
+      bumpStat('#tb-warn');
+    } else if (o.rewards.length) {
+      Sound.coin();
+      o.rewards.forEach(r => toast(`🏅 ${r.label} +${r.amount}냥`, 'good'));
+    }
+    if (o.bribe) { Sound.coin(); toast(`🪙 뒷돈 ${o.bribe}냥을 슬쩍 챙겼다...`, '', 2600); }
+    o.coins.forEach(c => { Sound.coin(); toast(`✨ ${c.label} +${c.amount}냥`, 'good'); });
+    if (o.toast) toast(o.toast, o.correct ? '' : 'bad', 4000);
+    updateTopbar();
+
+    if (v.lore && Store.unlockLore(v.lore)) {
+      const l = D.lore.find(x => x.id === v.lore);
+      setTimeout(() => toast(`📜 야사 도감에 「${l.title}」이(가) 기록되었다.`, 'lore', 3200), 900);
+    }
+    Store.setSave(Object.assign({}, S, { visitorIdx: S.visitorIdx + 1 }));
+
+    await wait(2400);
+    const exit = o.exit || 'exit';
+    [$('#portrait-human'), $('#portrait-true')].forEach(p => { p.classList.remove('enter'); p.classList.add(exit); });
+    clearDesk(false);
+    Sound.paper();
+    await wait(exit === 'vanish' ? 1500 : 900);
+    S.visitorIdx++;
+    nextVisitor();
+  }
+
+  function showCitation(text) {
+    const c = el('div', 'citation', `<h4>警告 경고장</h4>${text}<br><small>벌금 ${CFG.finePerMistake}냥이 일당에서 공제됩니다.</small>`);
+    $('#desk-surface').appendChild(c);
+    setTimeout(() => { c.classList.add('out'); setTimeout(() => c.remove(), 500); }, 3400);
+  }
+
+  async function gumihoEnding(v, o) {
+    say(v.title, o.line, true);
+    await wait(1600);
+    const r = $('#reveal');
+    const fc = faceCenter();
+    r.classList.add('full');
+    r.style.clipPath = `circle(150% at ${fc.x}px ${fc.y}px)`;
+    Sound.eerie(); setTimeout(() => Sound.eerie(), 900);
+    Sound.vibrate([200, 80, 200, 80, 400]);
+    flash('blood');
+    $('#app').classList.add('quake');
+    await wait(2600);
+    $('#app').classList.remove('quake');
+    if (v.lore) Store.unlockLore(v.lore);
+    showEnding('eaten');
+  }
+
+  /* =========================================================
+   *  정산
+   * ========================================================= */
+  function endDay() {
+    busy = true;
+    Sound.stopAmbient();
+    const d = day(), log = S.dayLog;
+    const rows = [];
+    rows.push({ label: '기본 일당', amount: CFG.baseWage, cls: 'plus' });
+    const correct = log.entries.filter(e => e.correct).length;
+    const wrong = log.entries.length - correct;
+    if (correct) rows.push({ label: `정확도 보너스 (${correct}건 × ${CFG.accuracyBonus})`, amount: correct * CFG.accuracyBonus, cls: 'plus' });
+    log.entries.forEach(e => e.rewards.forEach(r => rows.push({ label: r.label, amount: r.amount, cls: 'plus' })));
+    log.entries.forEach(e => e.coins.forEach(c => rows.push({ label: c.label, amount: c.amount, cls: 'plus' })));
+    log.income.forEach(c => rows.push({ label: c.label, amount: c.amount, cls: 'plus' }));
+    log.entries.filter(e => e.bribe).forEach(e => rows.push({ label: `${e.name}의 엽전 꾸러미`, amount: e.bribe, cls: 'shady' }));
+    if (wrong) rows.push({ label: `오판 벌금 (${wrong}건 × ${CFG.finePerMistake})`, amount: -wrong * CFG.finePerMistake, cls: 'minus' });
+    CFG.upkeep.forEach(u => rows.push({ label: u.label, amount: -u.amount, cls: 'minus' }));
+
+    const net = rows.reduce((a, r) => a + r.amount, 0);
+    const before = S.coins;
+    S.coins += net;
+
+    $('#settle-title').textContent = `${d.title} 정산`;
+    $('#settle-sub').textContent = `${d.date} · 검문 ${log.entries.length}건 중 정확 ${correct}건`;
+    $('#ledger').innerHTML = `<div class="row"><span class="lbl">어제까지 모은 엽전</span><span class="amt">${before}냥</span></div>` +
+      rows.map((r, i) => `<div class="row ${r.cls}" style="animation-delay:${0.15 + i * 0.12}s"><span class="lbl">${r.label}</span><span class="amt">${r.amount > 0 ? '+' : ''}${r.amount}냥</span></div>`).join('');
+    const delay = 0.3 + rows.length * 0.12;
+    $('#settle-total').style.animationDelay = delay + 's';
+    $('#settle-total').innerHTML = `<span>남은 엽전</span><span class="coins ${S.coins < 0 ? 'neg' : ''}">${S.coins}냥</span>`;
+
+    const eps = log.entries.map(e => e.epilogue).filter(Boolean);
+    if (S.coins < 0) eps.push('살림이 바닥나 빚을 졌다. 집에서는 식구들이 끼니를 거르고 있다...');
+    $('#epilogue').innerHTML = eps.length ? `<h4>그 밤 이후의 이야기</h4>` + eps.map((t, i) => `<p style="animation-delay:${delay + 0.4 + i * 0.35}s">${t}</p>`).join('') : '';
+
+    const last = S.dayIdx >= D.days.length - 1;
+    $('#btn-next-day').textContent = last ? '결말 보기' : '다음 밤으로';
+    S.dayLog = null;
+    if (!last) { S.dayIdx++; S.visitorIdx = 0; Store.setSave(S); }
+    show('screen-settle');
+    setTimeout(() => Sound.coin(), 400);
+  }
+  function afterSettle() {
+    Sound.click();
+    if (S.dayLog === null && Store.getSave() && Store.getSave().dayIdx === S.dayIdx && S.dayIdx < D.days.length && $('#btn-next-day').textContent !== '결말 보기') {
+      return goIntro();
+    }
+    showEnding(determineEnding());
+  }
+
+  /* =========================================================
+   *  엔딩
+   * ========================================================= */
+  function determineEnding() {
+    if (S.flags.gumihoPassed) return 'eaten';
+    if (S.corruption >= CFG.corruptThreshold) return 'corrupt';
+    if (S.flags.arang) return 'haewon';
+    return 'upright';
+  }
+  function showEnding(id) {
+    Sound.stopAmbient();
+    const e = D.endings.find(x => x.id === id);
+    Store.unlockEnding(id);
+    Store.clearSave();
+    S.endingId = id;
+    const scr = $('#screen-ending');
+    scr.className = 'screen tone-' + e.tone;
+    $('#ending-seal').textContent = e.hanja;
+    $('#ending-title').textContent = e.title;
+    const extra = [];
+    if (id !== 'eaten' && S.flags.hyoja) extra.push('훗날 효자 김첨지는 그대의 이름을 넣어 산신당에 비석을 세웠다고 한다.');
+    $('#ending-text').innerHTML = e.text.concat(extra).map((t, i) => `<p style="animation-delay:${0.6 + i * 0.5}s">${t}</p>`).join('');
+    const acc = S.stats.total ? Math.round(S.stats.correct / S.stats.total * 100) : 0;
+    $('#ending-stats').innerHTML = `
+      <div>⚖ 판정 정확도: <b>${S.stats.correct} / ${S.stats.total}</b> (${acc}%)</div>
+      <div>🪙 남은 엽전: <b>${S.coins}냥</b></div>
+      <div>⚠ 받은 경고장: <b>${S.warnings}회</b> · 받은 뒷돈: <b>${S.corruption}번</b></div>
+      <div>📜 야사 도감: <b>${Store.getLore().length} / ${D.lore.length}</b> · 획득 엔딩: <b>${Store.getEndings().length} / ${D.endings.length}</b></div>`;
+    show('screen-ending');
+    setTimeout(() => { Sound.stamp(); Sound.vibrate(60); }, 500);
+  }
+  function shareText() {
+    const e = D.endings.find(x => x.id === S.endingId);
+    const acc = S.stats.total ? Math.round(S.stats.correct / S.stats.total * 100) : 0;
+    return `🏮 야간 검문소: 전설의 고향\n` +
+      `결말: 「${e.title}」 ${e.hanja}\n` +
+      `판정 정확도: ${S.stats.correct}/${S.stats.total} (${acc}%)\n` +
+      `남은 엽전: ${S.coins}냥 · 경고장 ${S.warnings}회\n` +
+      `야사 도감: ${Store.getLore().length}/${D.lore.length}\n` +
+      `오늘 밤, 고개를 넘으려는 자는 사람인가?\n👉 ${CFG.shareUrl}`;
+  }
+  async function share() {
+    const txt = shareText();
+    let ok = false;
+    try { await navigator.clipboard.writeText(txt); ok = true; } catch (e) {
+      const ta = el('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select();
+      try { ok = document.execCommand('copy'); } catch (err) {}
+      ta.remove();
+    }
+    toast(ok ? '📋 결과가 클립보드에 복사되었습니다!' : '복사에 실패했습니다.', ok ? 'good' : 'bad');
+  }
+
+  /* =========================================================
+   *  모달: 도감 / 도움말 / 메뉴
+   * ========================================================= */
+  function openCodex() {
+    Sound.resume(); Sound.paper();
+    const got = Store.getLore(), ends = Store.getEndings();
+    const cards = D.lore.map(l => got.includes(l.id)
+      ? `<button class="codex-card" data-lore="${l.id}"><div class="ico">${l.icon}</div><div class="nm">${l.title}</div><div class="sb">${l.sub}</div></button>`
+      : `<div class="codex-card locked"><div class="ico">？</div><div class="nm">미해금</div><div class="sb">아직 마주치지 못한 이야기</div></div>`).join('');
+    const chips = D.endings.map(e => `<span class="${ends.includes(e.id) ? 'got' : ''}">${ends.includes(e.id) ? e.hanja + ' ' + e.title : '？？？'}</span>`).join('');
+    openModal(`<h2>📜 야사 도감 (${got.length}/${D.lore.length})</h2>
+      <p style="margin-top:0;opacity:.7">검문소에서 마주친 이들에 얽힌 옛이야기가 기록됩니다.</p>
+      <div class="codex-grid">${cards}</div>
+      <h3>획득한 결말 (${ends.length}/${D.endings.length})</h3><div class="ending-chips">${chips}</div>`);
+    document.querySelectorAll('[data-lore]').forEach(b => b.addEventListener('click', () => openLore(b.dataset.lore)));
+  }
+  function openLore(id) {
+    Sound.paper();
+    const l = D.lore.find(x => x.id === id);
+    openModal(`<div class="lore-view"><div class="ico">${l.icon}</div><h2 style="text-align:center">${l.title}</h2>
+      <p style="text-align:center;text-indent:0;opacity:.6;margin-top:-8px">${l.sub}</p>${l.story.map(p => `<p>${p}</p>`).join('')}
+      <p style="text-align:center;text-indent:0"><button class="btn" id="lore-back">← 도감으로</button></p></div>`);
+    $('#lore-back').addEventListener('click', openCodex);
+  }
+  function openHelp() {
+    Sound.resume(); Sound.paper();
+    openModal(`<h2>🏮 검문 요령</h2>
+      <p>그대는 조선 깊은 산속 고갯마루 야간 검문소의 포졸이다. 밤마다 찾아오는 손님의 서류와 정체를 살펴 <b>통과(通)</b> 또는 <b>반려(禁)</b> 도장을 찍어라.</p>
+      <h3>서류 대조</h3>
+      <ul><li><b>호패</b>와 <b>통행첩</b>을 책상 위에서 끌어 나란히 놓고 성명·거주지·날짜를 비교한다.</li>
+      <li>매일 밤 <b>관아 방(규칙)</b>이 추가된다. PC는 왼쪽 아래, 모바일은 서류 탭의 「방(규칙)」에서 확인.</li>
+      <li>제2야부터 <b>현감 살생부</b>가 지급된다. 죽은 자의 이름은 절대 통과 불가.</li></ul>
+      <h3>업경대 (청동거울)</h3>
+      <ul><li>제2야부터 사용 가능. 「업경대」 버튼을 누르고 거울을 손님 얼굴 위로 가져가면 <b>본모습</b>이 비친다.</li>
+      <li>요괴의 정체를 밝힌 뒤 반려하면 큰 포상을 받는다.</li></ul>
+      <h3>질문 · 판정 · 정산</h3>
+      <ul><li>💬 질문 버튼으로 손님을 추궁할 수 있다.</li>
+      <li>잘못 판정하면 <b>경고장</b>과 벌금. 하루가 끝나면 일당·보너스·벌금·땔감/쌀값이 정산된다.</li>
+      <li>뇌물을 받거나, 규정을 어기고 누군가를 도우면… 그 선택은 결말로 돌아온다.</li></ul>
+      <p style="opacity:.7">결말은 모두 4가지. 진행 상황과 도감은 브라우저에 자동 저장된다.</p>`);
+  }
+  function openMenu() {
+    Sound.click();
+    openModal(`<h2>☰ 메뉴</h2><div class="menu-list">
+      <button class="btn" id="m-help">검문 요령</button>
+      <button class="btn" id="m-codex">야사 도감</button>
+      <button class="btn" id="m-title">처음 화면으로 (오늘 밤 처음부터 이어하기)</button>
+      <button class="btn ghost" id="m-reset" style="color:#b8292f">모든 기록 초기화</button></div>`);
+    $('#m-help').onclick = openHelp;
+    $('#m-codex').onclick = openCodex;
+    $('#m-title').onclick = () => { closeModal(); Sound.stopAmbient(); refreshTitle(); show('screen-title'); };
+    $('#m-reset').onclick = () => {
+      if (confirm('진행 상황, 야사 도감, 엔딩 기록이 모두 지워집니다. 계속할까요?')) {
+        Store.resetAll(); closeModal(); Sound.stopAmbient(); refreshTitle(); show('screen-title'); toast('모든 기록을 지웠습니다.');
+      }
+    };
+  }
+
+  /* =========================================================
+   *  초기화
+   * ========================================================= */
+  function init() {
+    const st = Store.getSettings();
+    Sound.setMuted(!!st.muted);
+    Sound.setAmbient(st.ambient !== false);
+    syncSoundButtons();
+    refreshTitle();
+    preloadArt();
+
+    $('#btn-new').addEventListener('click', () => {
+      if (Store.getSave() && !confirm('저장된 진행 상황이 있습니다. 새로 시작할까요?')) return;
+      newGame();
+    });
+    $('#btn-continue').addEventListener('click', continueGame);
+    $('#btn-codex').addEventListener('click', openCodex);
+    $('#btn-help').addEventListener('click', openHelp);
+    $('#btn-mute-title').addEventListener('click', toggleMute);
+    $('#btn-mute').addEventListener('click', toggleMute);
+    $('#btn-ambient').addEventListener('click', toggleAmbient);
+    $('#btn-menu').addEventListener('click', openMenu);
+    $('#btn-start-day').addEventListener('click', startDay);
+    $('#speech').addEventListener('click', onSpeechClick);
+    $('#btn-mirror').addEventListener('click', toggleMirror);
+    $('#btn-pass').addEventListener('click', () => decide('pass'));
+    $('#btn-deny').addEventListener('click', () => decide('deny'));
+    $('#btn-next-day').addEventListener('click', afterSettle);
+    $('#btn-share').addEventListener('click', share);
+    $('#btn-ending-codex').addEventListener('click', openCodex);
+    $('#btn-restart').addEventListener('click', newGame);
+    $('#btn-to-title').addEventListener('click', () => { Sound.click(); refreshTitle(); show('screen-title'); });
+    $('#modal-close').addEventListener('click', closeModal);
+    $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') closeModal();
+      if (!$('#screen-game').classList.contains('active') || $('#modal').classList.contains('open')) return;
+      if (e.key === 'm' || e.key === 'M') toggleMirror();
+      if (e.key === ' ' ) { e.preventDefault(); onSpeechClick(); }
+    });
+    bindLens();
+    window.addEventListener('resize', () => Object.values(docs).forEach(n => setPos(n, n.offsetLeft, n.offsetTop)));
+    document.addEventListener('visibilitychange', () => { if (document.hidden) Sound.stopAmbient(); else if ($('#screen-game').classList.contains('active')) Sound.startAmbient(); });
+  }
+  document.addEventListener('DOMContentLoaded', init);
+})();
