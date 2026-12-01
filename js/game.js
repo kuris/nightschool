@@ -41,10 +41,13 @@
       im.src = src;
     });
   }
+  function cssUrl(src) {
+    try { return `url("${new URL(src, document.baseURI).href}")`; } catch (e) { return `url("${src}")`; }
+  }
   function preloadArt() {
-    findImage('title').then(src => { if (src) { const t = $('#screen-title'); t.style.setProperty('--title-img', `url("${src}")`); t.classList.add('has-img'); } });
-    findImage('scene-bg').then(src => { if (src) { const s = $('#scene'); s.style.setProperty('--scene-img', `url("${src}")`); s.classList.add('has-img'); } });
-    findImage('desk').then(src => { if (src) { const d = $('#desk-surface'); d.style.setProperty('--desk-img', `url("${src}")`); d.classList.add('has-img'); } });
+    findImage('title').then(src => { if (src) { const t = $('#screen-title'); t.style.setProperty('--title-img', cssUrl(src)); t.classList.add('has-img'); } });
+    findImage('scene-bg').then(src => { if (src) { const s = $('#scene'); s.style.setProperty('--scene-img', cssUrl(src)); s.classList.add('has-img'); } });
+    findImage('desk').then(src => { if (src) { const d = $('#desk-surface'); d.style.setProperty('--desk-img', cssUrl(src)); d.classList.add('has-img'); } });
     D.days.forEach(d => d.visitors.forEach(v => { findImage(v.id); if (v.trueForm) findImage(v.id + '-true'); }));
   }
   /* 반환: { html, img } — 일러스트가 없으면 SVG.
@@ -163,9 +166,9 @@
    * ========================================================= */
   function startDay() {
     Sound.resume(); Sound.click();
-    if (!Sound.ambientOn) Sound.setAmbient(false);
-    Sound.startAmbient();
     const d = day();
+    if (!Sound.ambientOn) Sound.setAmbient(false);
+    Sound.startAmbient(d.id);
     $('#tb-day').textContent = d.title;
     $('#tb-date').textContent = d.date;
     $('#rules-panel').innerHTML = `<h3>관아 방(榜) <small>${d.date}</small></h3>${rulesListHTML(d)}`;
@@ -210,8 +213,13 @@
     [[ph, h], [pt, t]].forEach(([p, r]) => { p.className = 'portrait-wrap' + (r.img ? ' img' : ''); void p.offsetWidth; p.classList.add('enter'); });
     $('#reveal').classList.toggle('yokai', !!v.trueForm);
 
-    Sound.knock();
-    setTimeout(() => { spawnDocs(v); Sound.paper(); }, 450);
+    Sound.knock(v.trueForm === 'wonhon');
+    setTimeout(() => {
+      spawnDocs(v);
+      Sound.paper();
+      setTimeout(() => Sound.woodClack(), 90);
+      if (v.bribe) setTimeout(() => Sound.pouchJingle(), 200);
+    }, 450);
     renderQuestions();
     say(v.title, v.dialogue);
     lockStamps(false);
@@ -236,7 +244,7 @@
     typeTimer = setInterval(() => {
       i++;
       box.textContent = fullText.slice(0, i);
-      if (i % 3 === 0) Sound.blip();
+      if (i % 3 === 0) Sound.voiceBlip(cur && cur.v);
       if (i >= fullText.length) finishTyping();
     }, 26);
   }
@@ -360,7 +368,7 @@
   function focusDoc(key) {
     const n = docs[key];
     if (!n) return;
-    Sound.paperSoft();
+    Sound.docInteract(key, false);
     bringToFront(n);
     if (isMobile()) {
       const surf = $('#desk-surface');
@@ -372,7 +380,9 @@
     n.addEventListener('pointerdown', e => {
       if (e.button != null && e.button > 0) return;
       e.preventDefault();
+      Sound.resume();
       bringToFront(n);
+      Sound.docInteract(n.dataset.key, true);
       $('#desk-hint').classList.add('hide');
       const sx = e.clientX, sy = e.clientY, ox = n.offsetLeft, oy = n.offsetTop;
       let moved = false;
@@ -380,11 +390,12 @@
       n.classList.add('dragging');
       const move = ev => {
         const dx = ev.clientX - sx, dy = ev.clientY - sy;
-        if (!moved && Math.hypot(dx, dy) > 4) { moved = true; Sound.paperSoft(); }
+        if (!moved && Math.hypot(dx, dy) > 6) { moved = true; Sound.paperSoft(); }
         setPos(n, ox + dx, oy + dy);
       };
       const up = () => {
         n.classList.remove('dragging');
+        if (moved && n.dataset.key === 'hopae') Sound.woodClack();
         n.removeEventListener('pointermove', move);
         n.removeEventListener('pointerup', up);
         n.removeEventListener('pointercancel', up);
@@ -410,9 +421,11 @@
     $('#booth').classList.toggle('mirror-on', on);
     $('#btn-mirror').classList.toggle('active', on);
     if (on) {
+      Sound.startMirrorHum();
       const fc = faceCenter();
       moveLens(fc.x + 30, fc.y + 20);
     } else {
+      Sound.stopMirrorHum();
       $('#reveal').style.clipPath = 'circle(0px at -200px -200px)';
     }
   }
@@ -427,6 +440,7 @@
     if (!cur || cur.decided) return;
     setMirror(!mirrorActive);
     if (mirrorActive) { Sound.reveal(); toast(isMobile() ? '거울을 손님 얼굴 위로 끌어 보세요.' : '거울을 손님 얼굴 위로 가져가 보세요.', '', 1800); }
+    else Sound.click();
   }
   function moveLens(x, y) {
     const scene = $('#scene');
@@ -436,6 +450,12 @@
     lens.style.left = x + 'px'; lens.style.top = y + 'px';
     const r = lensRadius();
     $('#reveal').style.clipPath = `circle(${r}px at ${x}px ${y}px)`;
+    if (cur && !cur.decided) {
+      const fc = faceCenter();
+      const dist = Math.hypot(fc.x - x, fc.y - y);
+      const prox = 1 - Math.min(1, dist / (r * 2.4));
+      Sound.updateMirrorProximity(prox, !!cur.v.trueForm);
+    }
     checkReveal();
   }
   function checkReveal() {
@@ -445,7 +465,7 @@
       cur.revealed = true;
       const v = cur.v, cap = $('#scene-caption'), lc = $('#lens-caption');
       if (v.trueForm) {
-        Sound.eerie(); Sound.vibrate([90, 40, 180]);
+        Sound.yokaiReveal(v.trueForm); Sound.vibrate([90, 40, 180]);
         $('#lens').classList.add('yokai');
         lc.textContent = '본모습이 비친다!';
         cap.textContent = '⚠ ' + FORM_NAMES[v.trueForm];
@@ -503,7 +523,7 @@
       mark.style.setProperty('--srot', (Math.random() * 24 - 12).toFixed(1) + 'deg');
       setTimeout(() => {
         permit.appendChild(mark);
-        Sound.stamp(); Sound.vibrate(45);
+        Sound.stamp(choice); Sound.vibrate(45);
         const surf = $('#desk-surface'); surf.classList.remove('thud'); void surf.offsetWidth; surf.classList.add('thud');
       }, 120);
     }
@@ -539,8 +559,8 @@
     if (o.ending === 'eaten') return gumihoEnding(v, o);
 
     say(v.title, o.line, true);
-    if (o.fx === 'eerie' || (v.trueForm && cur.revealed && choice === 'deny')) { Sound.eerie(); Sound.vibrate([60, 40, 120]); }
-    if (o.fx === 'wisp') { Sound.wisp(); flash('wisp'); }
+    if (o.fx === 'eerie' || (v.trueForm && cur.revealed && choice === 'deny')) { Sound.yokaiReveal(v.trueForm); Sound.vibrate([60, 40, 120]); }
+    if (o.fx === 'wisp') { Sound.dokkaebiBeat(); flash('wisp'); }
 
     if (!o.correct) {
       Sound.wrong(); Sound.vibrate([30, 60, 30]);
@@ -550,22 +570,23 @@
       Sound.coin();
       o.rewards.forEach(r => toast(`🏅 ${r.label} +${r.amount}냥`, 'good'));
     }
-    if (o.bribe) { Sound.coin(); toast(`🪙 뒷돈 ${o.bribe}냥을 슬쩍 챙겼다...`, '', 2600); }
+    if (o.bribe) { Sound.pouchJingle(); setTimeout(() => Sound.coin(), 160); toast(`🪙 뒷돈 ${o.bribe}냥을 슬쩍 챙겼다...`, '', 2600); }
     o.coins.forEach(c => { Sound.coin(); toast(`✨ ${c.label} +${c.amount}냥`, 'good'); });
     if (o.toast) toast(o.toast, o.correct ? '' : 'bad', 4000);
     updateTopbar();
 
     if (v.lore && Store.unlockLore(v.lore)) {
       const l = D.lore.find(x => x.id === v.lore);
-      setTimeout(() => toast(`📜 야사 도감에 「${l.title}」이(가) 기록되었다.`, 'lore', 3200), 900);
+      setTimeout(() => { Sound.loreUnlock(); toast(`📜 야사 도감에 「${l.title}」이(가) 기록되었다.`, 'lore', 3200); }, 900);
     }
     Store.setSave(Object.assign({}, S, { visitorIdx: S.visitorIdx + 1 }));
 
     await wait(2400);
     const exit = o.exit || 'exit';
     [$('#portrait-human'), $('#portrait-true')].forEach(p => { p.classList.remove('enter'); p.classList.add(exit); });
+    Sound.footstepsExit(exit);
     clearDesk(false);
-    Sound.paper();
+    Sound.paperSoft();
     await wait(exit === 'vanish' ? 1500 : 900);
     S.visitorIdx++;
     nextVisitor();
@@ -584,7 +605,7 @@
     const fc = faceCenter();
     r.classList.add('full');
     r.style.clipPath = `circle(150% at ${fc.x}px ${fc.y}px)`;
-    Sound.eerie(); setTimeout(() => Sound.eerie(), 900);
+    Sound.gumihoScream();
     Sound.vibrate([200, 80, 200, 80, 400]);
     flash('blood');
     $('#app').classList.add('quake');
@@ -634,7 +655,9 @@
     S.dayLog = null;
     if (!last) { S.dayIdx++; S.visitorIdx = 0; Store.setSave(S); }
     show('screen-settle');
-    setTimeout(() => Sound.coin(), 400);
+    Sound.paper();
+    rows.forEach((r, i) => setTimeout(() => Sound.abacus(r.amount < 0), Math.round((0.15 + i * 0.12) * 1000)));
+    setTimeout(() => Sound.coin(), Math.round(delay * 1000));
   }
   function afterSettle() {
     Sound.click();
@@ -673,7 +696,8 @@
       <div>⚠ 받은 경고장: <b>${S.warnings}회</b> · 받은 뒷돈: <b>${S.corruption}번</b></div>
       <div>📜 야사 도감: <b>${Store.getLore().length} / ${D.lore.length}</b> · 획득 엔딩: <b>${Store.getEndings().length} / ${D.endings.length}</b></div>`;
     show('screen-ending');
-    setTimeout(() => { Sound.stamp(); Sound.vibrate(60); }, 500);
+    Sound.endingTheme(e.tone);
+    setTimeout(() => { Sound.stamp(id === 'eaten' || id === 'corrupt' ? 'deny' : 'pass'); Sound.vibrate(60); }, 350);
   }
   function shareText() {
     const e = D.endings.find(x => x.id === S.endingId);
@@ -738,12 +762,49 @@
       <p style="opacity:.7">결말은 모두 4가지. 진행 상황과 도감은 브라우저에 자동 저장된다.</p>`);
   }
   function openMenu() {
-    Sound.click();
-    openModal(`<h2>☰ 메뉴</h2><div class="menu-list">
-      <button class="btn" id="m-help">검문 요령</button>
-      <button class="btn" id="m-codex">야사 도감</button>
-      <button class="btn" id="m-title">처음 화면으로 (오늘 밤 처음부터 이어하기)</button>
-      <button class="btn ghost" id="m-reset" style="color:#b8292f">모든 기록 초기화</button></div>`);
+    Sound.resume(); Sound.click();
+    const volPct = Math.round(Sound.volume * 100);
+    openModal(`<h2>☰ 메뉴 및 음향 설정</h2>
+      <div class="sound-box">
+        <div class="sound-row">
+          <label for="m-vol">🔊 전체 음량 (<b id="m-vol-val">${volPct}%</b>)</label>
+          <input type="range" id="m-vol" min="0" max="100" value="${volPct}">
+        </div>
+        <div class="sound-test">
+          <span>효과음 시연:</span>
+          <button class="q-chip sfx-demo" data-sfx="stamp">도장(通)</button>
+          <button class="q-chip sfx-demo" data-sfx="hopae">나무 호패</button>
+          <button class="q-chip sfx-demo" data-sfx="coin">엽전</button>
+          <button class="q-chip sfx-demo" data-sfx="ghost">원혼 곡소리</button>
+          <button class="q-chip sfx-demo" data-sfx="fox">구미호</button>
+        </div>
+      </div>
+      <div class="menu-list">
+        <button class="btn" id="m-help">검문 요령</button>
+        <button class="btn" id="m-codex">야사 도감</button>
+        <button class="btn" id="m-title">처음 화면으로 (오늘 밤 처음부터 이어하기)</button>
+        <button class="btn ghost" id="m-reset" style="color:#b8292f">모든 기록 초기화</button>
+      </div>`);
+    const volInput = $('#m-vol');
+    volInput.oninput = () => {
+      const v = Number(volInput.value) / 100;
+      $('#m-vol-val').textContent = volInput.value + '%';
+      Sound.resume();
+      if (Sound.muted && v > 0) { Sound.setMuted(false); syncSoundButtons(); }
+      Sound.setVolume(v);
+      Store.setSettings({ volume: v, muted: Sound.muted });
+    };
+    volInput.onchange = () => Sound.abacus(false);
+    document.querySelectorAll('.sfx-demo').forEach(b => b.addEventListener('click', () => {
+      Sound.resume();
+      if (Sound.muted) { Sound.setMuted(false); syncSoundButtons(); }
+      const k = b.dataset.sfx;
+      if (k === 'stamp') Sound.stamp('pass');
+      else if (k === 'hopae') Sound.woodClack();
+      else if (k === 'coin') Sound.coin();
+      else if (k === 'ghost') Sound.ghostSigh();
+      else if (k === 'fox') Sound.gumihoScream();
+    }));
     $('#m-help').onclick = openHelp;
     $('#m-codex').onclick = openCodex;
     $('#m-title').onclick = () => { closeModal(); Sound.stopAmbient(); refreshTitle(); show('screen-title'); };
@@ -759,11 +820,27 @@
    * ========================================================= */
   function init() {
     const st = Store.getSettings();
+    if (st.volume !== undefined) Sound.setVolume(st.volume);
     Sound.setMuted(!!st.muted);
     Sound.setAmbient(st.ambient !== false);
     syncSoundButtons();
     refreshTitle();
     preloadArt();
+
+    // 첫 사용자 입력 시 Web Audio 자동 활성화 및 타이틀 밤바람 앰비언스 시작
+    const unlockAudio = () => {
+      Sound.resume();
+      if ($('#screen-title').classList.contains('active') && Sound.ambientOn && !Sound.muted) {
+        Sound.startAmbient(1);
+      }
+      document.removeEventListener('pointerdown', unlockAudio);
+      document.removeEventListener('keydown', unlockAudio);
+    };
+    document.addEventListener('pointerdown', unlockAudio, { passive: true });
+    document.addEventListener('keydown', unlockAudio);
+    document.addEventListener('pointerover', e => {
+      if (e.target.closest('button')) Sound.hover();
+    });
 
     $('#btn-new').addEventListener('click', () => {
       if (Store.getSave() && !confirm('저장된 진행 상황이 있습니다. 새로 시작할까요?')) return;

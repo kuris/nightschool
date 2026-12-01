@@ -486,3 +486,11 @@ b { font-weight: 700; }
   animation: ghostFlicker 2.2s infinite;
 }
 @keyframes ghostFlicker { 0%, 100% { opacity: 1; } 47% { opacity: .85; } 50% { opacity: .5; } 53% { opacity: .95; } }
+
+/* ---------- 음향 설정 패널 ---------- */
+.sound-box { border: 1px solid #b9a982; background: rgba(42, 31, 22, .06); padding: 12px 14px; border-radius: 4px; margin-bottom: 14px; }
+.sound-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; font-size: .92rem; }
+.sound-row input[type="range"] { flex: 1; max-width: 240px; accent-color: var(--seal); cursor: pointer; }
+.sound-test { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: .82rem; }
+.sound-test .sfx-demo { color: var(--text-dark); border-color: #9c8964; background: rgba(255, 255, 255, .45); }
+.sound-test .sfx-demo:hover { border-color: var(--seal); background: rgba(184, 41, 47, .12); }
