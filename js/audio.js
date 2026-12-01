@@ -252,6 +252,11 @@ window.Sound = (() => {
       noiseBurst({ dur: 0.045, freq: 2200, q: 2, peak: 0.03, attack: 0.005, wet: 0.4 });
     } else if (v && v.trueForm === 'dokkaebi') {
       base = 155; wave = 'sawtooth'; peak = 0.045;
+    } else if (v && v.trueForm === 'tiger') {
+      base = 118; wave = 'sawtooth'; peak = 0.05;
+    } else if (v && v.trueForm === 'reaper') {
+      base = 142; wave = 'sine'; peak = 0.055;
+      tone({ freq: 284, dur: 0.06, peak: 0.025, attack: 0.005, type: 'triangle', wet: 0.5 });
     } else if (look.gender === 'f') {
       base = look.age === 'old' ? 275 : 355;
       wave = 'sine'; peak = 0.055;
@@ -391,9 +396,30 @@ window.Sound = (() => {
     noiseBurst({ dur: 0.65, type: 'bandpass', freq: 2400, toFreq: 4200, q: 1.2, peak: 0.14, attack: 0.05, wet: 0.5 });
   }
 
+  function tigerRoar(loud = true) {
+    if (!ok()) return;
+    const p = loud ? 0.42 : 0.09;
+    const bus = loud ? sfxBus : ambBus;
+    if (loud) eerie();
+    tone({ freq: 135, to: 42, dur: 1.35, peak: p, attack: 0.05, type: 'sawtooth', vibRate: 24, vibDepth: 14, bus, wet: 0.65 });
+    tone({ t: 0.06, freq: 88, to: 32, dur: 1.45, peak: p * 0.85, attack: 0.06, type: 'triangle', bus, wet: 0.5 });
+    noiseBurst({ dur: 1.25, type: 'bandpass', freq: 420, toFreq: 160, q: 1.4, peak: p * 0.9, attack: 0.04, bus, wet: 0.6, brown: true });
+  }
+
+  function reaperBell() {
+    if (!ok()) return;
+    [110, 164.8, 233.08, 311.13, 622.25].forEach((f, i) => {
+      tone({ t: i * 0.03, freq: f, to: f * 0.985, dur: 2.8 - i * 0.3, peak: 0.28 / (i * 0.6 + 1), attack: 0.01, type: i % 2 ? 'triangle' : 'sine', wet: 0.85 });
+    });
+    noiseBurst({ dur: 1.6, freq: 900, toFreq: 260, q: 2.2, peak: 0.16, attack: 0.15, wet: 0.8 });
+    heartbeat(0.32);
+  }
+
   function yokaiReveal(form) {
     if (form === 'wonhon') return ghostSigh();
     if (form === 'gumiho') return gumihoScream();
+    if (form === 'tiger') return tigerRoar(true);
+    if (form === 'reaper') return reaperBell();
     if (form === 'dokkaebi') { eerie(); return setTimeout(() => dokkaebiBeat(), 180); }
     return eerie();
   }
@@ -511,7 +537,8 @@ window.Sound = (() => {
       if (!ambientRunning) return;
       if (ctx.state === 'running' && ambientOn && !muted) {
         const r = Math.random();
-        if (currentDay === 3 && r < 0.36) foxCry(false);
+        if ((currentDay === 3 || currentDay === 6) && r < 0.34) foxCry(false);
+        else if (currentDay === 5 && r < 0.34) tigerRoar(false);
         else if (r < 0.68) owl();
         else windChime(0);
       }
@@ -554,7 +581,7 @@ window.Sound = (() => {
     paper, paperSoft, woodClack, bookFlip, pouchJingle, docInteract,
     stamp, knock, footstepsExit, click, hover, abacus, voiceBlip, blip,
     reveal, startMirrorHum, updateMirrorProximity, stopMirrorHum, heartbeat,
-    eerie, ghostSigh, foxCry, gumihoScream, dokkaebiBeat, yokaiReveal, wisp,
+    eerie, ghostSigh, foxCry, gumihoScream, dokkaebiBeat, tigerRoar, reaperBell, yokaiReveal, wisp,
     wrong, good, loreUnlock, coin, gong, endingTheme, owl, windChime,
     startAmbient, stopAmbient, setMuted, setAmbient, setVolume, vibrate,
     get muted() { return muted; },

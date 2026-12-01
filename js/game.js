@@ -11,7 +11,13 @@
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const isMobile = () => window.matchMedia('(max-width: 768px)').matches;
-  const FORM_NAMES = { gumiho: '아홉 꼬리의 여우 — 구미호(九尾狐)', wonhon: '피눈물 흘리는 원혼(冤魂)', dokkaebi: '뿔 달린 도깨비' };
+  const FORM_NAMES = {
+    gumiho: '아홉 꼬리의 여우 — 구미호(九尾狐)',
+    wonhon: '피눈물 흘리는 원혼(冤魂)',
+    dokkaebi: '뿔 달린 도깨비',
+    tiger: '사람 잡아먹는 영물 — 식인 대호(大虎)',
+    reaper: '명부의 사자 — 저승차사(差使)'
+  };
 
   /* ---------------- 상태 ---------------- */
   let S = null;          // 저장되는 진행 상태
@@ -296,7 +302,7 @@
   function makeRegistry() {
     const rows = registryEntries().map(r => `<tr class="${r.fromDay === day().id ? 'fresh' : ''}"><td class="nm">${r.name}</td><td>${r.home}</td><td>${r.date}<br><small>${r.cause}</small></td></tr>`).join('');
     return `<div class="doc-title">縣監 殺生簿 <small>최근 사망자 명부</small></div>
-      <table class="reg-table"><thead><tr><th>성명</th><th>거주</th><th>사망일 · 사인</th></tr></thead><tbody>${rows}</tbody></table>`;
+      <div class="reg-scroll"><table class="reg-table"><thead><tr><th>성명</th><th>거주</th><th>사망일 · 사인</th></tr></thead><tbody>${rows}</tbody></table></div>`;
   }
   function makeRulesDoc() {
     const d = day();
@@ -379,6 +385,7 @@
   function makeDraggable(n) {
     n.addEventListener('pointerdown', e => {
       if (e.button != null && e.button > 0) return;
+      if (e.target.closest('.reg-scroll') && e.pointerType !== 'mouse') { bringToFront(n); return; }
       e.preventDefault();
       Sound.resume();
       bringToFront(n);
@@ -560,6 +567,8 @@
 
     say(v.title, o.line, true);
     if (o.fx === 'eerie' || (v.trueForm && cur.revealed && choice === 'deny')) { Sound.yokaiReveal(v.trueForm); Sound.vibrate([60, 40, 120]); }
+    if (o.fx === 'tiger') { Sound.tigerRoar(true); Sound.vibrate([120, 40, 180]); }
+    if (o.fx === 'reaper') { Sound.reaperBell(); flash('wisp'); Sound.vibrate([80, 50, 120]); }
     if (o.fx === 'wisp') { Sound.dokkaebiBeat(); flash('wisp'); }
 
     if (!o.correct) {
@@ -605,7 +614,8 @@
     const fc = faceCenter();
     r.classList.add('full');
     r.style.clipPath = `circle(150% at ${fc.x}px ${fc.y}px)`;
-    Sound.gumihoScream();
+    if (v.trueForm === 'tiger') Sound.tigerRoar(true);
+    else Sound.gumihoScream();
     Sound.vibrate([200, 80, 200, 80, 400]);
     flash('blood');
     $('#app').classList.add('quake');
@@ -671,9 +681,9 @@
    *  엔딩
    * ========================================================= */
   function determineEnding() {
-    if (S.flags.gumihoPassed) return 'eaten';
+    if (S.flags.gumihoPassed || S.flags.tigerPassed) return 'eaten';
     if (S.corruption >= CFG.corruptThreshold) return 'corrupt';
-    if (S.flags.arang) return 'haewon';
+    if (S.flags.arang || S.flags.janghwa) return 'haewon';
     return 'upright';
   }
   function showEnding(id) {
@@ -687,7 +697,11 @@
     $('#ending-seal').textContent = e.hanja;
     $('#ending-title').textContent = e.title;
     const extra = [];
-    if (id !== 'eaten' && S.flags.hyoja) extra.push('훗날 효자 김첨지는 그대의 이름을 넣어 산신당에 비석을 세웠다고 한다.');
+    if (id !== 'eaten') {
+      if (S.flags.hyoja) extra.push('훗날 효자 김첨지는 그대의 이름을 넣어 산신당에 비석을 세웠다고 한다.');
+      if (S.flags.defiedReaper) extra.push('저승차사 강림조차 그대의 기개 앞에 길을 비켰다는 전설이 팔도에 퍼졌다.');
+      if (S.flags.inspectorPraised && id !== 'corrupt') extra.push('암행어사 박문수의 장계를 읽은 임금께서 친히 비단 도포와 어사주를 하사하였다.');
+    }
     $('#ending-text').innerHTML = e.text.concat(extra).map((t, i) => `<p style="animation-delay:${0.6 + i * 0.5}s">${t}</p>`).join('');
     const acc = S.stats.total ? Math.round(S.stats.correct / S.stats.total * 100) : 0;
     $('#ending-stats').innerHTML = `

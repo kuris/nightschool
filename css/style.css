@@ -494,3 +494,11 @@ b { font-weight: 700; }
 .sound-test { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: .82rem; }
 .sound-test .sfx-demo { color: var(--text-dark); border-color: #9c8964; background: rgba(255, 255, 255, .45); }
 .sound-test .sfx-demo:hover { border-color: var(--seal); background: rgba(184, 41, 47, .12); }
+
+/* ---------- 살생부 다수 항목 스크롤 ---------- */
+.reg-scroll { max-height: 290px; overflow-y: auto; padding-right: 4px; touch-action: pan-y; }
+.reg-scroll::-webkit-scrollbar { width: 5px; }
+.reg-scroll::-webkit-scrollbar-thumb { background: rgba(74, 26, 20, .35); border-radius: 3px; }
+@media (max-width: 768px) {
+  .reg-scroll { max-height: 210px; }
+}
