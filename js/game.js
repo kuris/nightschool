@@ -1,5 +1,6 @@
 /* =========================================================
- *  야간 검문소: 전설의 고향 — 게임 로직
+ *  야간 당직실 (NIGHT SCHOOL) — 메인 게임 엔진
+ *  please 기반 검문 루프 + 2003 한국 학교 CCTV · 전화 · 방송 · 수칙 시스템
  * ========================================================= */
 (() => {
   'use strict';
@@ -7,35 +8,46 @@
   const CFG = D.config;
   const IMG_DIR = 'assets/img/';
   const $ = (s, r = document) => r.querySelector(s);
-  const el = (tag, cls, html) => { const n = document.createElement(tag); if (cls) n.className = cls; if (html != null) n.innerHTML = html; return n; };
+  const el = (tag, cls, html) => {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (html != null) n.innerHTML = html;
+    return n;
+  };
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const isMobile = () => window.matchMedia('(max-width: 768px)').matches;
+
   const FORM_NAMES = {
-    gumiho: '아홉 꼬리의 여우 — 구미호(九尾狐)',
-    wonhon: '피눈물 흘리는 원혼(冤魂)',
-    dokkaebi: '뿔 달린 도깨비',
-    tiger: '사람 잡아먹는 영물 — 식인 대호(大虎)',
-    reaper: '명부의 사자 — 저승차사(差使)'
+    wonhon: '1993년 미귀가 원혼 — 이상 반응 감지',
+    ghost: '거울/화장실 괴담 존재 — 비정상 생체 반응',
+    anomaly: '신원 불일치 / 그림자 미검출 이상 존재'
   };
 
   /* ---------------- 상태 ---------------- */
-  let S = null;          // 저장되는 진행 상태
-  let cur = null;        // 현재 손님 런타임
+  let S = null;
+  let cur = null;
   let busy = false;
   let zTop = 20;
   let mirrorActive = false;
   const docs = {};
 
   const newState = () => ({
-    dayIdx: 0, coins: CFG.startCoins, warnings: 0, corruption: 0,
-    flags: {}, stats: { correct: 0, wrong: 0, total: 0 }, dayLog: null, visitorIdx: 0
+    dayIdx: 0,
+    score: CFG.startScore,
+    warnings: 0,
+    risk: 0,
+    flags: {},
+    stats: { correct: 0, wrong: 0, total: 0, anomaliesFound: 0, anomaliesMissed: 0, ruleViolations: 0 },
+    dayLog: null,
+    visitorIdx: 0
   });
   const day = () => D.days[S.dayIdx];
 
-  /* ---------------- 이미지 탐색 (생성 이미지 → 없으면 SVG) ---------------- */
+  /* ---------------- 이미지 탐색 ---------------- */
   const imgCache = {};
   function findImage(base) {
+    if (!base) return Promise.resolve(null);
     if (imgCache[base] !== undefined) return Promise.resolve(imgCache[base]);
     const file = (D.images || {})[base];
     if (!file) { imgCache[base] = null; return Promise.resolve(null); }
@@ -51,50 +63,75 @@
     try { return `url("${new URL(src, document.baseURI).href}")`; } catch (e) { return `url("${src}")`; }
   }
   function preloadArt() {
-    findImage('title').then(src => { if (src) { const t = $('#screen-title'); t.style.setProperty('--title-img', cssUrl(src)); t.classList.add('has-img'); } });
-    findImage('scene-bg').then(src => { if (src) { const s = $('#scene'); s.style.setProperty('--scene-img', cssUrl(src)); s.classList.add('has-img'); } });
-    findImage('desk').then(src => { if (src) { const d = $('#desk-surface'); d.style.setProperty('--desk-img', cssUrl(src)); d.classList.add('has-img'); } });
-    D.days.forEach(d => d.visitors.forEach(v => { findImage(v.id); if (v.trueForm) findImage(v.id + '-true'); }));
+    findImage('title').then(src => {
+      if (src) { const t = $('#screen-title'); t.style.setProperty('--title-img', cssUrl(src)); t.classList.add('has-img'); }
+    });
+    findImage('scene-bg').then(src => {
+      if (src) { const s = $('#scene'); s.style.setProperty('--scene-img', cssUrl(src)); s.classList.add('has-img'); }
+    });
+    findImage('desk').then(src => {
+      if (src) { const d = $('#desk-surface'); d.style.setProperty('--desk-img', cssUrl(src)); d.classList.add('has-img'); }
+    });
+    Object.keys(D.images || {}).forEach(k => findImage(k));
   }
-  /* 반환: { html, img } — 일러스트가 없으면 SVG.
-   * 본모습 일러스트가 없고 인간 일러스트만 있으면 인간 일러스트에 요괴 필터/덧칠을 입혀 일관성 유지 */
+
   async function portraitHTML(v, form) {
-    const human = await findImage(v.id);
-    if (!form) return human ? { html: `<img src="${human}" alt="" draggable="false">`, img: true } : { html: Portraits.render(v.look, null), img: false };
+    const imgKey = v.imgBase || v.id;
+    const human = await findImage(imgKey);
+    if (!form) {
+      return human
+        ? { html: `<img src="${human}" alt="${v.name}" draggable="false">`, img: true }
+        : { html: Portraits.render(v.look, null), img: false };
+    }
     const tsrc = await findImage(v.id + '-true');
     if (tsrc) return { html: `<img src="${tsrc}" alt="" draggable="false">`, img: true };
-    if (human) return { html: `<img class="morph morph-${form}" src="${human}" alt="" draggable="false"><div class="morph-fx morph-fx-${form}"></div>`, img: true };
+    if (human) {
+      return { html: `<img class="morph-${form}" src="${human}" alt="" draggable="false">`, img: true };
+    }
     return { html: Portraits.render(v.look, form), img: false };
   }
 
-  /* ---------------- 화면 전환 ---------------- */
+  /* ---------------- 화면 전환 / 모달 / 토스트 ---------------- */
   function show(id) {
     document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
     $('#' + id).classList.add('active');
   }
-
-  /* ---------------- 토스트 / 모달 ---------------- */
   function toast(msg, type = '', ms = 3200) {
     const t = el('div', 'toast ' + type, msg);
     $('#toast-layer').appendChild(t);
-    setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 400); }, ms);
+    setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 350); }, ms);
   }
   function openModal(html) {
     $('#modal-body').innerHTML = html;
     $('#modal').classList.add('open');
     $('#modal').setAttribute('aria-hidden', 'false');
   }
-  function closeModal() { $('#modal').classList.remove('open'); $('#modal').setAttribute('aria-hidden', 'true'); }
+  window.openGameModal = openModal;
+  function closeModal() {
+    $('#modal').classList.remove('open');
+    $('#modal').setAttribute('aria-hidden', 'true');
+  }
   function flash(type) {
     const f = $('#fx-flash');
     f.className = ''; void f.offsetWidth; f.className = type;
   }
 
-  /* ---------------- 사운드 설정 ---------------- */
+  /* ---------------- 사운드 & 접근성 설정 ---------------- */
+  function applyAccessibility() {
+    const st = Store.getSettings();
+    const app = $('#app');
+    app.classList.toggle('no-flicker', !!st.noFlicker);
+    app.classList.toggle('no-shake', !!st.noShake);
+    app.classList.toggle('large-text', !!st.largeText);
+  }
   function syncSoundButtons() {
     const m = Sound.muted;
-    ['#btn-mute', '#btn-mute-title'].forEach(s => { const b = $(s); b.textContent = m ? '🔇' : '🔊'; b.classList.toggle('off', m); });
-    $('#btn-ambient').classList.toggle('off', !Sound.ambientOn);
+    ['#btn-mute', '#btn-mute-title'].forEach(s => {
+      const b = $(s);
+      if (b) { b.textContent = m ? '🔇' : '🔊'; b.classList.toggle('off', m); }
+    });
+    const amb = $('#btn-ambient');
+    if (amb) amb.classList.toggle('off', !Sound.ambientOn);
   }
   function toggleMute() {
     Sound.resume();
@@ -107,7 +144,17 @@
     Sound.setAmbient(!Sound.ambientOn);
     Store.setSettings({ ambient: Sound.ambientOn });
     syncSoundButtons();
-    toast(Sound.ambientOn ? '🦗 귀뚜라미 소리를 켰다.' : '귀뚜라미 소리를 껐다.', '', 1600);
+    toast(Sound.ambientOn ? '🌙 학교 야간 배경음을 켰습니다.' : '학교 야간 배경음을 껐습니다.', '', 1600);
+  }
+
+  /* ---------------- 콘솔 탭 전환 (서류 / CCTV / 전화·방송) ---------------- */
+  function switchConsole(mode) {
+    Sound.resume(); Sound.click();
+    document.querySelectorAll('.con-tab').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+    document.querySelectorAll('.mode-panel').forEach(p => p.classList.remove('active'));
+    const target = $('#panel-' + mode);
+    if (target) target.classList.add('active');
+    if (mode === 'cctv') CCTV.selectCam(CCTV.CHANNELS[0].id);
   }
 
   /* =========================================================
@@ -116,6 +163,7 @@
   function refreshTitle() {
     $('#btn-continue').disabled = !Store.getSave();
     $('#codex-count').textContent = `(${Store.getLore().length}/${D.lore.length})`;
+    $('#endings-count').textContent = `(${Store.getEndings().length}/${D.endings.length})`;
   }
   function newGame() {
     Sound.resume(); Sound.click();
@@ -134,80 +182,139 @@
   /* =========================================================
    *  일차 소개
    * ========================================================= */
-  function rulesListHTML(d) {
-    return `<ol class="rules-list">${d.rules.map(r => `<li class="${r.isNew ? 'new' : ''} ${r.hint ? 'hint' : ''}">${r.text}</li>`).join('')}</ol>`;
-  }
   function goIntro() {
     const d = day();
     if (!S.dayLog || S.dayLog.day !== S.dayIdx) {
-      S.dayLog = { day: S.dayIdx, entries: [], income: [] };
+      S.dayLog = { day: S.dayIdx, entries: [], anomalies: 0, violations: 0, newLore: [] };
       S.visitorIdx = 0;
     }
-    $('#screen-intro').dataset.day = d.id;
     $('#intro-hanja').textContent = d.hanja;
     $('#intro-title').textContent = d.title;
-    $('#intro-sub').textContent = `${d.subtitle} · ${d.date}`;
+    $('#intro-sub').textContent = `${d.subtitle} · 세화고등학교`;
     $('#intro-story').innerHTML = d.intro.map(p => `<p>${p}</p>`).join('');
-
-    // 특수 이벤트 (조건 플래그)
-    const evBox = $('#intro-events'); evBox.innerHTML = '';
-    (d.events || []).forEach(ev => {
-      if (ev.requireFlag && !S.flags[ev.requireFlag]) return;
-      const key = 'event_' + ev.id;
-      if (!S.flags[key]) {
-        S.flags[key] = true;
-        if (ev.coins) S.dayLog.income.push({ label: ev.title, amount: ev.coins });
-      }
-      evBox.appendChild(el('div', 'event', `<h4>${ev.title}</h4>${ev.text}${ev.coins ? ` <span class="coins">(+${ev.coins}냥)</span>` : ''}`));
-    });
-
-    $('#intro-bang').innerHTML = `<h3>관아 방(榜) <small>${d.date}</small></h3>${rulesListHTML(d)}`;
+    $('#intro-events').innerHTML = '';
+    $('#intro-bang').innerHTML = `<h3>당직 수칙 <small>${d.date}</small></h3>${Rules.listHTML(d, false)}`;
     Store.setSave(S);
     show('screen-intro');
     Sound.resume(); Sound.gong();
   }
 
   /* =========================================================
-   *  검문 — 일차 시작
+   *  당직 시작
    * ========================================================= */
   function startDay() {
     Sound.resume(); Sound.click();
     const d = day();
+    Rules.resetForDay();
+    CCTV.resetForDay(d.date, d.clockStart);
+    Comms.resetForDay();
+
     if (!Sound.ambientOn) Sound.setAmbient(false);
     Sound.startAmbient(d.id);
-    $('#tb-day').textContent = d.title;
-    $('#tb-date').textContent = d.date;
-    $('#rules-panel').innerHTML = `<h3>관아 방(榜) <small>${d.date}</small></h3>${rulesListHTML(d)}`;
-    $('#screen-game').classList.toggle('day3', d.id === 3);
+
+    $('#tb-day').textContent = `DAY ${d.id}`;
+    $('#tb-date').textContent = d.subtitle;
+    $('#tb-clock').textContent = d.clockStart;
+    renderRulesPanel();
+
     const mb = $('#btn-mirror');
     mb.classList.toggle('locked', d.mirror === 'locked');
-    mb.classList.toggle('pulse', d.mirror === 'rule');
     setMirror(false);
+    switchConsole('desk');
     updateTopbar();
     clearDesk(true);
     show('screen-game');
     $('#desk-hint').classList.remove('hide');
-    setTimeout(nextVisitor, 700);
+
+    // 일차 시작 시 CCTV 이상현상 및 방송 예약
+    (d.cctvAnomalies || []).forEach((anom, idx) => {
+      setTimeout(() => {
+        if ($('#screen-game').classList.contains('active')) CCTV.triggerAnomaly(anom);
+      }, 2800 + idx * 6000);
+    });
+
+    setTimeout(nextVisitor, 650);
   }
+
+  function renderRulesPanel() {
+    const d = day();
+    const panel = $('#rules-panel');
+    panel.innerHTML = `<h3>당직 수칙 <small>${d.date}</small></h3>${Rules.listHTML(d, true)}`;
+    panel.querySelectorAll('.rule-check-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.ridx);
+        const r = d.rules[idx];
+        Sound.resume(); Sound.click();
+        if (r && r.forged) {
+          Rules.markForged(idx);
+          S.flags.verifiedForgedRule = true;
+          Sound.good();
+          toast('☎ 교무실 확인: 해당 지침은 위조된 가짜 수칙입니다! (5층 전화 금지)', 'good', 3800);
+          renderRulesPanel();
+        }
+      });
+    });
+  }
+
   function updateTopbar() {
     const d = day();
-    $('#tb-coins').textContent = S.coins;
+    $('#tb-score').textContent = S.score.toLocaleString();
+    $('#tb-risk').textContent = `${S.risk}%`;
+    $('#tb-risk-wrap').classList.toggle('high', S.risk >= 60);
     $('#tb-warn').textContent = S.warnings;
-    $('#tb-visitor').textContent = `손님 ${Math.min(S.visitorIdx + 1, d.visitors.length)} / ${d.visitors.length}`;
+    $('#tb-visitor').textContent = `방문 ${Math.min(S.visitorIdx + 1, d.visitors.length)} / ${d.visitors.length}`;
   }
-  function bumpStat(sel) { const n = $(sel).parentElement; n.classList.remove('bump'); void n.offsetWidth; n.classList.add('bump'); }
+  function bumpStat(sel) {
+    const n = $(sel)?.parentElement;
+    if (!n) return;
+    n.classList.remove('bump'); void n.offsetWidth; n.classList.add('bump');
+  }
+
+  function addRisk(amount) {
+    if (!amount) return;
+    S.risk = clamp(S.risk + amount, 0, CFG.riskMax);
+    updateTopbar();
+    bumpStat('#tb-risk');
+    if (S.risk >= 60) Sound.heartbeat(S.risk);
+  }
 
   /* =========================================================
-   *  손님 등장
+   *  방문객 등장 & 시간 진행
    * ========================================================= */
   async function nextVisitor() {
     const d = day();
+    if (S.risk >= CFG.riskMax) {
+      return showEnding('missing');
+    }
     if (S.visitorIdx >= d.visitors.length) return endDay();
+
     const v = d.visitors[S.visitorIdx];
-    cur = { v, revealed: false, decided: false, asked: new Set() };
+    cur = { v, revealed: false, decided: false, checked: false, asked: new Set() };
     busy = false;
     updateTopbar();
     setMirror(false);
+
+    // 방문객별 시간 갱신
+    const [hh, mm] = (v.permit?.time || d.clockStart).split(':');
+    const timeStr = (hh && mm) ? `${hh}:${mm.slice(0, 2)}` : d.clockStart;
+    $('#tb-clock').textContent = timeStr;
+    CCTV.setTime(d.date, timeStr);
+
+    // 전화 / 방송 이벤트 트리거
+    (d.phoneEvents || []).forEach(pe => {
+      if (pe.atVisitor === S.visitorIdx) {
+        setTimeout(() => Comms.incomingCall(pe), 900);
+      }
+    });
+    (d.paEvents || []).forEach(pa => {
+      if (pa.atVisitor === S.visitorIdx) {
+        setTimeout(() => {
+          Comms.incomingPA(pa);
+          if (pa.lore) unlockLoreWithToast(pa.lore);
+        }, 1400);
+      }
+    });
+
     $('#scene-caption').className = 'scene-caption';
     $('#lens').classList.remove('yokai');
     $('#lens-caption').textContent = '';
@@ -216,16 +323,18 @@
     const [h, t] = await Promise.all([portraitHTML(v, null), portraitHTML(v, v.trueForm)]);
     const ph = $('#portrait-human'), pt = $('#portrait-true');
     ph.innerHTML = h.html; pt.innerHTML = t.html;
-    [[ph, h], [pt, t]].forEach(([p, r]) => { p.className = 'portrait-wrap' + (r.img ? ' img' : ''); void p.offsetWidth; p.classList.add('enter'); });
+    [[ph, h], [pt, t]].forEach(([p, r]) => {
+      p.className = 'portrait-wrap' + (r.img ? ' img' : '');
+      void p.offsetWidth;
+      p.classList.add('enter');
+    });
     $('#reveal').classList.toggle('yokai', !!v.trueForm);
 
     Sound.knock(v.trueForm === 'wonhon');
     setTimeout(() => {
       spawnDocs(v);
       Sound.paper();
-      setTimeout(() => Sound.woodClack(), 90);
-      if (v.bribe) setTimeout(() => Sound.pouchJingle(), 200);
-    }, 450);
+    }, 350);
     renderQuestions();
     say(v.title, v.dialogue);
     lockStamps(false);
@@ -252,7 +361,7 @@
       box.textContent = fullText.slice(0, i);
       if (i % 3 === 0) Sound.voiceBlip(cur && cur.v);
       if (i >= fullText.length) finishTyping();
-    }, 26);
+    }, 22);
   }
   function finishTyping() {
     clearInterval(typeTimer); typing = false;
@@ -264,7 +373,6 @@
     else if (sayQueue.length) { Sound.paperSoft(); nextLine(); }
   }
 
-  /* ---------------- 질문 ---------------- */
   function renderQuestions() {
     const box = $('#question-list'); box.innerHTML = '';
     (cur.v.questions || []).forEach((q, i) => {
@@ -274,8 +382,6 @@
         Sound.click();
         cur.asked.add(i); b.classList.add('asked');
         $('#speech-name').textContent = cur.v.title;
-        sayQueue = [];
-        $('#speech').classList.remove('response');
         sayQueue = [q.a]; nextLine();
       });
       box.appendChild(b);
@@ -283,67 +389,88 @@
   }
 
   /* =========================================================
-   *  책상 & 서류
+   *  책상 & 학교 서류
    * ========================================================= */
   const field = (lbl, val) => `<div class="field"><span class="lbl">${lbl}</span><span class="val">${val}</span></div>`;
-  const sealHTML = (txt) => txt ? `<span class="seal-mark">${txt}</span>` : `<span class="seal-none">직인 없음</span>`;
+  const sealHTML = txt => txt ? `<span class="seal-mark">${txt}</span>` : `<span class="seal-none">직인 없음</span>`;
 
-  function makeHopae(h) {
-    return `<div class="doc-title">號牌</div>
-      ${field('성명(姓名)', h.name)}${field('생년(生年)', h.birth)}${field('거주(居住)', h.home)}${field('직역(職役)', h.job)}
-      <div class="seal-row">${sealHTML(h.seal)}</div>`;
+  async function makeStudentId(v) {
+    const sid = v.studentId;
+    const photo = await portraitHTML(v, null);
+    return `<div class="id-header"><span>세화고등학교 ${v.role === 'staff' ? '신분증' : '학생증'}</span><small>${sid.issued}</small></div>
+      <div class="id-body">
+        <div class="id-photo">${photo.html}</div>
+        <div class="id-fields">
+          ${field('성명', sid.name)}
+          ${field('학번/번호', sid.idNo)}
+          ${field('소속', sid.cls)}
+        </div>
+      </div>
+      <div class="seal-row"><span>2003학년도</span>${sealHTML(sid.seal)}</div>`;
   }
+
   function makePermit(p) {
-    return `<div class="doc-title">夜間通行帖</div><div class="doc-sub">야간 통행첩 · 당일 한정</div>
-      ${field('성명', p.name)}${field('거주', p.home)}${field('목적', p.purpose)}${field('기한', p.date)}
-      <div class="seal-row"><span>고갯마루 초소 제출용</span>${sealHTML(p.seal)}</div>`;
+    return `<div class="doc-title">야간 귀가 허가증</div><div class="doc-sub">NIGHT EXIT PERMIT · 당직실 제출</div>
+      ${field('성명', p.name)}${field('소속', p.cls)}${field('사유', p.reason)}${field('확인 시각', p.time)}
+      <div class="seal-row"><span>세화고 당직실</span>${sealHTML(p.seal)}</div>`;
   }
-  function registryEntries() { return D.registry.filter(r => r.fromDay <= day().id); }
+
   function makeRegistry() {
-    const rows = registryEntries().map(r => `<tr class="${r.fromDay === day().id ? 'fresh' : ''}"><td class="nm">${r.name}</td><td>${r.home}</td><td>${r.date}<br><small>${r.cause}</small></td></tr>`).join('');
-    return `<div class="doc-title">縣監 殺生簿 <small>최근 사망자 명부</small></div>
-      <div class="reg-scroll"><table class="reg-table"><thead><tr><th>성명</th><th>거주</th><th>사망일 · 사인</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    const rows = D.registry.filter(r => r.fromDay <= day().id).map(r =>
+      `<tr class="${r.missing ? 'missing' : ''} ${r.fromDay === day().id ? 'fresh' : ''}">
+        <td>${r.name}</td><td>${r.cls}<br><small>${r.idNo}</small></td><td>${r.status}</td>
+      </tr>`).join('');
+    return `<div class="doc-title">출석부 · 실종자 기록</div>
+      <div class="reg-scroll"><table class="reg-table"><thead><tr><th>성명</th><th>소속/학번</th><th>상태</th></tr></thead><tbody>${rows}</tbody></table></div>`;
   }
+
+  function makeYearbook() {
+    const items = D.yearbook.map(y => `<div class="yb-item"><b>[${y.year}] ${y.title}</b><br>${y.text}</div>`).join('');
+    return `<div class="doc-title">졸업앨범 · 이전 당직일지</div><div class="reg-scroll">${items}</div>`;
+  }
+
   function makeRulesDoc() {
     const d = day();
-    return `<div class="doc-title">관아 방(榜)</div><small>${d.date}</small>${rulesListHTML(d)}`;
+    return `<div class="doc-title">당직 수칙 <small>${d.date}</small></div>${Rules.listHTML(d, false)}`;
   }
 
   function clearDesk(instant) {
     Object.keys(docs).forEach(k => {
       const n = docs[k];
       if (instant) n.remove();
-      else { n.classList.remove('slide-in'); n.classList.add('slide-out'); setTimeout(() => n.remove(), 450); }
+      else { n.classList.remove('slide-in'); n.classList.add('slide-out'); setTimeout(() => n.remove(), 400); }
       delete docs[k];
     });
     $('#desk-tabs').innerHTML = '';
   }
 
   const LAYOUT = {
-    pc: { hopae: [0.04, 0.06], permit: [0.27, 0.04], registry: [0.6, 0.05], pouch: [0.06, 0.66], rules: [0.3, 0.3] },
-    mobile: { hopae: [0.03, 0.04], permit: [0.36, 0.05], registry: [0.12, 0.1], pouch: [0.62, 0.55], rules: [0.08, 0.06] }
+    pc: { studentId: [0.03, 0.05], permit: [0.33, 0.04], registry: [0.62, 0.05], yearbook: [0.34, 0.48], rules: [0.2, 0.2] },
+    mobile: { studentId: [0.03, 0.04], permit: [0.38, 0.05], registry: [0.1, 0.08], yearbook: [0.15, 0.12], rules: [0.08, 0.06] }
   };
-  function spawnDocs(v) {
+
+  async function spawnDocs(v) {
     const d = day();
+    const sidHtml = await makeStudentId(v);
     const list = [
-      { key: 'hopae', label: '호패', cls: 'hopae', html: makeHopae(v.hopae) },
-      { key: 'permit', label: '통행첩', cls: 'permit paper', html: makePermit(v.permit) }
+      { key: 'studentId', label: '학생증', cls: 'student-id' + (v.studentId.old ? ' old-id' : ''), html: sidHtml },
+      { key: 'permit', label: '귀가 허가증', cls: 'permit school-paper', html: makePermit(v.permit) }
     ];
-    if (d.registry) list.push({ key: 'registry', label: '살생부', cls: 'registry paper', html: makeRegistry() });
-    if (v.bribe) list.push({ key: 'pouch', label: '엽전 꾸러미', cls: 'pouch', html: `<div><b>${v.bribe.amount}냥</b>엽전 꾸러미<br><small>통과시키면 내 것</small></div>` });
-    list.push({ key: 'rules', label: '방(규칙)', cls: 'rules-doc paper', html: makeRulesDoc(), mobileOnly: true });
+    if (d.registry) list.push({ key: 'registry', label: '출석부/실종기록', cls: 'registry school-paper', html: makeRegistry() });
+    if (d.yearbook) list.push({ key: 'yearbook', label: '졸업앨범/일지', cls: 'yearbook', html: makeYearbook() });
+    list.push({ key: 'rules', label: '당직 수칙', cls: 'rules-doc school-paper', html: makeRulesDoc(), mobileOnly: true });
 
     const surf = $('#desk-surface');
     const lay = isMobile() ? LAYOUT.mobile : LAYOUT.pc;
     const tabs = $('#desk-tabs');
+    tabs.innerHTML = '';
+
     list.forEach((it, i) => {
-      if (it.mobileOnly && !isMobile()) {
-        // PC에서는 방을 좌측 패널로 대신하므로 서류를 만들지 않음 (탭도 숨김)
-      } else {
+      if (!(it.mobileOnly && !isMobile())) {
         const n = el('div', 'doc slide-in ' + it.cls, it.html);
         n.dataset.key = it.key;
-        n.style.setProperty('--rot', ((Math.random() * 6) - 3).toFixed(1) + 'deg');
-        n.style.animationDelay = (i * 0.08) + 's';
+        n.style.setProperty('--rot', ((Math.random() * 5) - 2.5).toFixed(1) + 'deg');
+        n.style.animationDelay = (i * 0.07) + 's';
         surf.appendChild(n);
         const [px, py] = lay[it.key];
         setPos(n, px * surf.clientWidth, py * surf.clientHeight);
@@ -356,14 +483,14 @@
       tab.addEventListener('click', () => focusDoc(it.key));
       tabs.appendChild(tab);
     });
-    // 모바일: 기본으로 호패와 통행첩을 앞에
-    if (isMobile()) { bringToFront(docs.hopae); }
+    if (isMobile() && docs.studentId) bringToFront(docs.studentId);
   }
+
   function setPos(n, x, y) {
     const surf = $('#desk-surface');
     const W = surf.clientWidth, H = surf.clientHeight, w = n.offsetWidth, h = n.offsetHeight;
-    x = clamp(x, -w * 0.35, Math.max(0, W - w * 0.65));
-    y = clamp(y, -h * 0.2, Math.max(0, H - Math.min(h, 80)));
+    x = clamp(x, -w * 0.3, Math.max(0, W - w * 0.65));
+    y = clamp(y, -h * 0.15, Math.max(0, H - Math.min(h, 75)));
     n.style.left = x + 'px'; n.style.top = y + 'px';
   }
   function bringToFront(n) {
@@ -372,6 +499,7 @@
     document.querySelectorAll('.desk-tab').forEach(t => t.classList.toggle('active', t.dataset.key === n.dataset.key));
   }
   function focusDoc(key) {
+    switchConsole('desk');
     const n = docs[key];
     if (!n) return;
     Sound.docInteract(key, false);
@@ -402,7 +530,6 @@
       };
       const up = () => {
         n.classList.remove('dragging');
-        if (moved && n.dataset.key === 'hopae') Sound.woodClack();
         n.removeEventListener('pointermove', move);
         n.removeEventListener('pointerup', up);
         n.removeEventListener('pointercancel', up);
@@ -414,10 +541,10 @@
   }
 
   /* =========================================================
-   *  청동거울 (업경대)
+   *  사진 대조 및 이상 감식기 (M)
    * ========================================================= */
   let lensPos = { x: 0, y: 0 };
-  function lensRadius() { return $('#lens').offsetWidth / 2 || 60; }
+  function lensRadius() { return $('#lens').offsetWidth / 2 || 56; }
   function faceCenter() {
     const scene = $('#scene').getBoundingClientRect();
     const p = $('#portrait-human').getBoundingClientRect();
@@ -430,7 +557,7 @@
     if (on) {
       Sound.startMirrorHum();
       const fc = faceCenter();
-      moveLens(fc.x + 30, fc.y + 20);
+      moveLens(fc.x + 25, fc.y + 15);
     } else {
       Sound.stopMirrorHum();
       $('#reveal').style.clipPath = 'circle(0px at -200px -200px)';
@@ -438,15 +565,14 @@
   }
   function toggleMirror() {
     Sound.resume();
-    const d = day();
-    if (d.mirror === 'locked') {
+    if (day().mirror === 'locked') {
       Sound.wrong();
-      toast('🔒 아직 관아에서 업경대를 내려주지 않았다. (제2야부터 사용 가능)', 'bad');
+      toast('🔒 감식기는 DAY 2부터 당직실에 지급됩니다.', 'bad');
       return;
     }
     if (!cur || cur.decided) return;
     setMirror(!mirrorActive);
-    if (mirrorActive) { Sound.reveal(); toast(isMobile() ? '거울을 손님 얼굴 위로 끌어 보세요.' : '거울을 손님 얼굴 위로 가져가 보세요.', '', 1800); }
+    if (mirrorActive) Sound.reveal();
     else Sound.click();
   }
   function moveLens(x, y) {
@@ -468,22 +594,22 @@
   function checkReveal() {
     if (!cur || cur.revealed || cur.decided) return;
     const fc = faceCenter();
-    if (Math.hypot(fc.x - lensPos.x, fc.y - lensPos.y) < lensRadius() * 0.7) {
+    if (Math.hypot(fc.x - lensPos.x, fc.y - lensPos.y) < lensRadius() * 0.72) {
       cur.revealed = true;
       const v = cur.v, cap = $('#scene-caption'), lc = $('#lens-caption');
       if (v.trueForm) {
-        Sound.yokaiReveal(v.trueForm); Sound.vibrate([90, 40, 180]);
+        Sound.yokaiReveal(); Sound.vibrate([90, 40, 160]);
         $('#lens').classList.add('yokai');
-        lc.textContent = '본모습이 비친다!';
-        cap.textContent = '⚠ ' + FORM_NAMES[v.trueForm];
+        lc.textContent = '이상 반응!';
+        cap.textContent = '⚠ ' + (FORM_NAMES[v.trueForm] || '이상 반응 감지');
         cap.className = 'scene-caption show';
-        $('#booth').classList.add('shake'); setTimeout(() => $('#booth').classList.remove('shake'), 500);
+        $('#booth').classList.add('shake'); setTimeout(() => $('#booth').classList.remove('shake'), 450);
       } else {
         Sound.good();
-        lc.textContent = '평범한 사람';
-        cap.textContent = '거울 속 모습: 평범한 사람이다';
+        lc.textContent = '정상 생체';
+        cap.textContent = '감식 결과: 정상 인간 (특이사항 없음)';
         cap.className = 'scene-caption show human';
-        setTimeout(() => cap.classList.remove('show'), 2200);
+        setTimeout(() => cap.classList.remove('show'), 2000);
       }
     }
   }
@@ -507,9 +633,27 @@
   }
 
   /* =========================================================
-   *  도장 & 판정
+   *  판정 (귀가 허용 / 신원 재확인 / 귀가 보류)
    * ========================================================= */
-  function lockStamps(lock) { $('#btn-pass').disabled = lock; $('#btn-deny').disabled = lock; }
+  function lockStamps(lock) {
+    $('#btn-pass').disabled = lock;
+    $('#btn-check').disabled = lock;
+    $('#btn-deny').disabled = lock;
+  }
+
+  function recheckIdentity() {
+    if (!cur || cur.decided || busy) return;
+    Sound.resume();
+    Sound.stamp('check');
+    cur.checked = true;
+    const msg = cur.v.checkResult || '출석부 및 교무실 기록 대조 중...';
+    toast(`🔍 신원 재확인: ${msg}`, cur.v.verdict === 'deny' ? 'bad' : '', 4200);
+    if (cur.v.questions && cur.v.questions.length && cur.asked.size === 0) {
+      const q0 = cur.v.questions[0];
+      cur.asked.add(0);
+      say(cur.v.title, q0.a);
+    }
+  }
 
   function decide(choice) {
     if (!cur || cur.decided || busy) return;
@@ -524,207 +668,202 @@
 
     const permit = docs.permit;
     if (permit) {
-      bringToFront(permit);
-      if (isMobile()) { const surf = $('#desk-surface'); setPos(permit, (surf.clientWidth - permit.offsetWidth) / 2, 10); }
-      const mark = el('div', 'stamp-mark ' + choice, choice === 'pass' ? '通' : '禁');
-      mark.style.setProperty('--srot', (Math.random() * 24 - 12).toFixed(1) + 'deg');
+      focusDoc('permit');
+      const mark = el('div', 'stamp-mark ' + choice, choice === 'pass' ? '許' : '留');
+      mark.style.setProperty('--srot', (Math.random() * 20 - 10).toFixed(1) + 'deg');
       setTimeout(() => {
         permit.appendChild(mark);
         Sound.stamp(choice); Sound.vibrate(45);
         const surf = $('#desk-surface'); surf.classList.remove('thud'); void surf.offsetWidth; surf.classList.add('thud');
-      }, 120);
+      }, 100);
     }
-    setTimeout(() => resolveDecision(choice), 750);
+    setTimeout(() => resolveDecision(choice), 720);
   }
 
   function getOutcome(v, choice) {
     const base = (v.outcomes && v.outcomes[choice]) || {};
-    const o = Object.assign({ rewards: [], coins: [], flags: [], corruption: 0 }, JSON.parse(JSON.stringify(base)));
+    const o = Object.assign({ coins: [], flags: [], risk: 0 }, JSON.parse(JSON.stringify(base)));
     o.correct = base.correct !== undefined ? base.correct : (choice === v.verdict);
-    if (!o.correct && !o.citation) o.citation = choice === 'pass' ? (v.violation || '규정 위반자 통과') : '결격 사유 없는 백성을 반려함 (오판)';
+    if (!o.correct && !o.citation) {
+      o.citation = choice === 'pass' ? (v.violation || '당직 수칙 위반자 귀가 허용') : '정상 방문객 귀가 보류 (오판)';
+    }
     o.line = (v.lines && v.lines[choice]) || '...';
     o.epilogue = (v.epilogue && v.epilogue[choice]) || '';
-    if (choice === 'deny' && cur.revealed && v.mirrorBonus) o.rewards.push(v.mirrorBonus);
-    if (choice === 'pass' && v.bribe) { o.bribe = v.bribe.amount; o.corruption += 1; }
     return o;
+  }
+
+  function unlockLoreWithToast(loreId) {
+    if (loreId && Store.unlockLore(loreId)) {
+      const l = D.lore.find(x => x.id === loreId);
+      if (l) {
+        if (S && S.dayLog) S.dayLog.newLore.push(l.title);
+        setTimeout(() => {
+          Sound.loreUnlock();
+          toast(`📓 학교 괴담 도감에 「${l.title}」이(가) 기록되었습니다.`, 'lore', 3400);
+        }, 700);
+      }
+    }
   }
 
   async function resolveDecision(choice) {
     const v = cur.v;
     const o = getOutcome(v, choice);
     S.stats.total++;
-    if (o.correct) S.stats.correct++; else { S.stats.wrong++; S.warnings++; }
+    if (o.correct) {
+      S.stats.correct++;
+    } else {
+      S.stats.wrong++;
+      S.warnings++;
+      S.stats.ruleViolations++;
+      if (S.dayLog) S.dayLog.violations++;
+    }
     o.flags.forEach(f => { S.flags[f] = true; });
-    S.corruption += o.corruption;
+    if (o.risk) addRisk(o.risk);
 
     S.dayLog.entries.push({
-      id: v.id, name: v.permit.name, choice, correct: o.correct, citation: o.citation || null,
-      rewards: o.rewards, coins: o.coins, bribe: o.bribe || 0, epilogue: o.epilogue
+      id: v.id, name: v.name, choice, correct: o.correct,
+      citation: o.citation || null, coins: o.coins, epilogue: o.epilogue
     });
 
-    // 구미호 통과 → 배드엔딩 직행
-    if (o.ending === 'eaten') return gumihoEnding(v, o);
-
     say(v.title, o.line, true);
-    if (o.fx === 'eerie' || (v.trueForm && cur.revealed && choice === 'deny')) { Sound.yokaiReveal(v.trueForm); Sound.vibrate([60, 40, 120]); }
-    if (o.fx === 'tiger') { Sound.tigerRoar(true); Sound.vibrate([120, 40, 180]); }
-    if (o.fx === 'reaper') { Sound.reaperBell(); flash('wisp'); Sound.vibrate([80, 50, 120]); }
-    if (o.fx === 'wisp') { Sound.dokkaebiBeat(); flash('wisp'); }
+    if (o.fx === 'eerie') { Sound.yokaiReveal(); Sound.vibrate([60, 40, 120]); }
+    if (o.fx === 'wisp') { flash('wisp'); }
 
     if (!o.correct) {
       Sound.wrong(); Sound.vibrate([30, 60, 30]);
       showCitation(o.citation);
       bumpStat('#tb-warn');
-    } else if (o.rewards.length) {
+    } else if (o.coins.length) {
       Sound.coin();
-      o.rewards.forEach(r => toast(`🏅 ${r.label} +${r.amount}냥`, 'good'));
+      o.coins.forEach(c => toast(`🏅 ${c.label} +${c.amount.toLocaleString()}원`, 'good'));
     }
-    if (o.bribe) { Sound.pouchJingle(); setTimeout(() => Sound.coin(), 160); toast(`🪙 뒷돈 ${o.bribe}냥을 슬쩍 챙겼다...`, '', 2600); }
-    o.coins.forEach(c => { Sound.coin(); toast(`✨ ${c.label} +${c.amount}냥`, 'good'); });
-    if (o.toast) toast(o.toast, o.correct ? '' : 'bad', 4000);
-    updateTopbar();
 
-    if (v.lore && Store.unlockLore(v.lore)) {
-      const l = D.lore.find(x => x.id === v.lore);
-      setTimeout(() => { Sound.loreUnlock(); toast(`📜 야사 도감에 「${l.title}」이(가) 기록되었다.`, 'lore', 3200); }, 900);
-    }
+    if (v.lore) unlockLoreWithToast(v.lore);
+    updateTopbar();
     Store.setSave(Object.assign({}, S, { visitorIdx: S.visitorIdx + 1 }));
 
-    await wait(2400);
+    await wait(2200);
     const exit = o.exit || 'exit';
     [$('#portrait-human'), $('#portrait-true')].forEach(p => { p.classList.remove('enter'); p.classList.add(exit); });
     Sound.footstepsExit(exit);
     clearDesk(false);
     Sound.paperSoft();
-    await wait(exit === 'vanish' ? 1500 : 900);
+    await wait(exit === 'vanish' ? 1200 : 800);
     S.visitorIdx++;
     nextVisitor();
   }
 
   function showCitation(text) {
-    const c = el('div', 'citation', `<h4>警告 경고장</h4>${text}<br><small>벌금 ${CFG.finePerMistake}냥이 일당에서 공제됩니다.</small>`);
+    const c = el('div', 'citation', `<h4>⚠ 당직 수칙 위반</h4>${text}<br><small>수당 ${CFG.finePerMistake.toLocaleString()}원이 차감됩니다.</small>`);
     $('#desk-surface').appendChild(c);
-    setTimeout(() => { c.classList.add('out'); setTimeout(() => c.remove(), 500); }, 3400);
-  }
-
-  async function gumihoEnding(v, o) {
-    say(v.title, o.line, true);
-    await wait(1600);
-    const r = $('#reveal');
-    const fc = faceCenter();
-    r.classList.add('full');
-    r.style.clipPath = `circle(150% at ${fc.x}px ${fc.y}px)`;
-    if (v.trueForm === 'tiger') Sound.tigerRoar(true);
-    else Sound.gumihoScream();
-    Sound.vibrate([200, 80, 200, 80, 400]);
-    flash('blood');
-    $('#app').classList.add('quake');
-    await wait(2600);
-    $('#app').classList.remove('quake');
-    if (v.lore) Store.unlockLore(v.lore);
-    showEnding('eaten');
+    setTimeout(() => { c.classList.add('out'); setTimeout(() => c.remove(), 450); }, 3200);
   }
 
   /* =========================================================
-   *  정산
+   *  야간 당직일지 정산
    * ========================================================= */
   function endDay() {
     busy = true;
     Sound.stopAmbient();
     const d = day(), log = S.dayLog;
-    const rows = [];
-    rows.push({ label: '기본 일당', amount: CFG.baseWage, cls: 'plus' });
+    const missedAnom = CCTV.getActiveCount();
+    if (missedAnom > 0) {
+      S.stats.anomaliesMissed += missedAnom;
+      addRisk(missedAnom * 10);
+    }
+
     const correct = log.entries.filter(e => e.correct).length;
     const wrong = log.entries.length - correct;
-    if (correct) rows.push({ label: `정확도 보너스 (${correct}건 × ${CFG.accuracyBonus})`, amount: correct * CFG.accuracyBonus, cls: 'plus' });
-    log.entries.forEach(e => e.rewards.forEach(r => rows.push({ label: r.label, amount: r.amount, cls: 'plus' })));
+    const rows = [
+      { label: '야간 당직 기본 수당', amount: CFG.baseWage, cls: 'plus' }
+    ];
+    if (correct) rows.push({ label: `정확 판정 수당 (${correct}명 × ${CFG.accuracyBonus.toLocaleString()}원)`, amount: correct * CFG.accuracyBonus, cls: 'plus' });
     log.entries.forEach(e => e.coins.forEach(c => rows.push({ label: c.label, amount: c.amount, cls: 'plus' })));
-    log.income.forEach(c => rows.push({ label: c.label, amount: c.amount, cls: 'plus' }));
-    log.entries.filter(e => e.bribe).forEach(e => rows.push({ label: `${e.name}의 엽전 꾸러미`, amount: e.bribe, cls: 'shady' }));
-    if (wrong) rows.push({ label: `오판 벌금 (${wrong}건 × ${CFG.finePerMistake})`, amount: -wrong * CFG.finePerMistake, cls: 'minus' });
-    CFG.upkeep.forEach(u => rows.push({ label: u.label, amount: -u.amount, cls: 'minus' }));
+    if (wrong) rows.push({ label: `판정 오류 차감 (${wrong}건 × ${CFG.finePerMistake.toLocaleString()}원)`, amount: -wrong * CFG.finePerMistake, cls: 'minus' });
 
     const net = rows.reduce((a, r) => a + r.amount, 0);
-    const before = S.coins;
-    S.coins += net;
+    S.score += net;
 
-    $('#settle-title').textContent = `${d.title} 정산`;
-    $('#settle-sub').textContent = `${d.date} · 검문 ${log.entries.length}건 중 정확 ${correct}건`;
-    $('#ledger').innerHTML = `<div class="row"><span class="lbl">어제까지 모은 엽전</span><span class="amt">${before}냥</span></div>` +
-      rows.map((r, i) => `<div class="row ${r.cls}" style="animation-delay:${0.15 + i * 0.12}s"><span class="lbl">${r.label}</span><span class="amt">${r.amount > 0 ? '+' : ''}${r.amount}냥</span></div>`).join('');
-    const delay = 0.3 + rows.length * 0.12;
-    $('#settle-total').style.animationDelay = delay + 's';
-    $('#settle-total').innerHTML = `<span>남은 엽전</span><span class="coins ${S.coins < 0 ? 'neg' : ''}">${S.coins}냥</span>`;
+    $('#settle-title').textContent = `야간 당직일지 — DAY ${d.id}`;
+    $('#settle-sub').textContent = `${d.subtitle} · 방문 ${log.entries.length}명 중 정확 ${correct}명 · 위험도 ${S.risk}%`;
+    $('#ledger').innerHTML =
+      `<div class="row"><span class="lbl">발견한 이상현상 / 놓친 이상현상</span><span class="amt">${log.anomalies}건 / ${missedAnom}건</span></div>` +
+      `<div class="row"><span class="lbl">당직 수칙 위반 횟수</span><span class="amt">${log.violations}회</span></div>` +
+      rows.map(r => `<div class="row ${r.cls}"><span class="lbl">${r.label}</span><span class="amt">${r.amount > 0 ? '+' : ''}${r.amount.toLocaleString()}원</span></div>`).join('');
+
+    $('#settle-total').innerHTML = `<span>누적 당직 수당</span><span>${S.score.toLocaleString()}원</span>`;
 
     const eps = log.entries.map(e => e.epilogue).filter(Boolean);
-    if (S.coins < 0) eps.push('살림이 바닥나 빚을 졌다. 집에서는 식구들이 끼니를 거르고 있다...');
-    $('#epilogue').innerHTML = eps.length ? `<h4>그 밤 이후의 이야기</h4>` + eps.map((t, i) => `<p style="animation-delay:${delay + 0.4 + i * 0.35}s">${t}</p>`).join('') : '';
+    if (missedAnom > 0) eps.push(`확인하지 못한 CCTV 이상현상 ${missedAnom}건이 남아 학교의 위험도가 상승했습니다.`);
+    if (log.newLore.length) eps.push(`새롭게 기록된 괴담: ${log.newLore.join(', ')}`);
+    $('#epilogue').innerHTML = eps.length ? `<h4>당직자 기록 및 특이사항</h4>` + eps.map(t => `<p>${t}</p>`).join('') : '';
 
     const last = S.dayIdx >= D.days.length - 1;
-    $('#btn-next-day').textContent = last ? '결말 보기' : '다음 밤으로';
+    $('#btn-next-day').textContent = last ? '최종 결말 확인' : '다음 날 밤으로';
     S.dayLog = null;
     if (!last) { S.dayIdx++; S.visitorIdx = 0; Store.setSave(S); }
     show('screen-settle');
     Sound.paper();
-    rows.forEach((r, i) => setTimeout(() => Sound.abacus(r.amount < 0), Math.round((0.15 + i * 0.12) * 1000)));
-    setTimeout(() => Sound.coin(), Math.round(delay * 1000));
   }
+
   function afterSettle() {
     Sound.click();
-    if (S.dayLog === null && Store.getSave() && Store.getSave().dayIdx === S.dayIdx && S.dayIdx < D.days.length && $('#btn-next-day').textContent !== '결말 보기') {
+    if (S.risk >= CFG.riskMax) return showEnding('missing');
+    if (S.dayLog === null && Store.getSave() && Store.getSave().dayIdx === S.dayIdx && S.dayIdx < D.days.length && $('#btn-next-day').textContent !== '최종 결말 확인') {
       return goIntro();
     }
     showEnding(determineEnding());
   }
 
   /* =========================================================
-   *  엔딩
+   *  6종 멀티 엔딩 판정
    * ========================================================= */
   function determineEnding() {
-    if (S.flags.gumihoPassed || S.flags.tigerPassed) return 'eaten';
-    if (S.corruption >= CFG.corruptThreshold) return 'corrupt';
-    if (S.flags.arang || S.flags.janghwa) return 'haewon';
+    if (S.risk >= CFG.riskMax) return 'missing';
+    if (S.flags.new_guard_trap || S.flags.oh_replaced) return 'new_guard';
+    if (S.flags.answered5fTrap || S.stats.wrong >= 7) return 'loop';
+    if (S.flags.freed_eunbi && S.flags.freed_jinwoo && S.flags.freed_chaewon) return 'all_home';
+    if (S.flags.clue_principal || S.flags.clue_oh || S.flags.verifiedForgedRule) return 'secret';
     return 'upright';
   }
+
   function showEnding(id) {
     Sound.stopAmbient();
-    const e = D.endings.find(x => x.id === id);
+    const e = D.endings.find(x => x.id === id) || D.endings[2];
     Store.unlockEnding(id);
     Store.clearSave();
     S.endingId = id;
     const scr = $('#screen-ending');
-    scr.className = 'screen tone-' + e.tone;
+    scr.className = 'screen active tone-' + e.tone;
     $('#ending-seal').textContent = e.hanja;
     $('#ending-title').textContent = e.title;
-    const extra = [];
-    if (id !== 'eaten') {
-      if (S.flags.hyoja) extra.push('훗날 효자 김첨지는 그대의 이름을 넣어 산신당에 비석을 세웠다고 한다.');
-      if (S.flags.defiedReaper) extra.push('저승차사 강림조차 그대의 기개 앞에 길을 비켰다는 전설이 팔도에 퍼졌다.');
-      if (S.flags.inspectorPraised && id !== 'corrupt') extra.push('암행어사 박문수의 장계를 읽은 임금께서 친히 비단 도포와 어사주를 하사하였다.');
-    }
-    $('#ending-text').innerHTML = e.text.concat(extra).map((t, i) => `<p style="animation-delay:${0.6 + i * 0.5}s">${t}</p>`).join('');
+    $('#ending-text').innerHTML = e.text.map(t => `<p>${t}</p>`).join('');
     const acc = S.stats.total ? Math.round(S.stats.correct / S.stats.total * 100) : 0;
     $('#ending-stats').innerHTML = `
       <div>⚖ 판정 정확도: <b>${S.stats.correct} / ${S.stats.total}</b> (${acc}%)</div>
-      <div>🪙 남은 엽전: <b>${S.coins}냥</b></div>
-      <div>⚠ 받은 경고장: <b>${S.warnings}회</b> · 받은 뒷돈: <b>${S.corruption}번</b></div>
-      <div>📜 야사 도감: <b>${Store.getLore().length} / ${D.lore.length}</b> · 획득 엔딩: <b>${Store.getEndings().length} / ${D.endings.length}</b></div>`;
-    show('screen-ending');
+      <div>☢ 최종 위험도: <b>${S.risk}%</b> · 수칙 위반: <b>${S.stats.ruleViolations}회</b></div>
+      <div>📹 이상현상 해결: <b>${S.stats.anomaliesFound}건</b> · 미해결: <b>${S.stats.anomaliesMissed}건</b></div>
+      <div>📓 학교 괴담 도감: <b>${Store.getLore().length} / ${D.lore.length}</b> · 수집 엔딩: <b>${Store.getEndings().length} / ${D.endings.length}</b></div>`;
     Sound.endingTheme(e.tone);
-    setTimeout(() => { Sound.stamp(id === 'eaten' || id === 'corrupt' ? 'deny' : 'pass'); Sound.vibrate(60); }, 350);
   }
-  function shareText() {
-    const e = D.endings.find(x => x.id === S.endingId);
+
+  function shareText(isSettle = false) {
     const acc = S.stats.total ? Math.round(S.stats.correct / S.stats.total * 100) : 0;
-    return `🏮 야간 검문소: 전설의 고향\n` +
-      `결말: 「${e.title}」 ${e.hanja}\n` +
-      `판정 정확도: ${S.stats.correct}/${S.stats.total} (${acc}%)\n` +
-      `남은 엽전: ${S.coins}냥 · 경고장 ${S.warnings}회\n` +
-      `야사 도감: ${Store.getLore().length}/${D.lore.length}\n` +
-      `오늘 밤, 고개를 넘으려는 자는 사람인가?\n👉 ${CFG.shareUrl}`;
+    if (isSettle) {
+      return `🏫 야간 당직실 (NIGHT SCHOOL) 당직일지\n` +
+        `근무 진행: DAY ${Math.min(S.dayIdx + 1, 7)} / 7 · 위험도 ${S.risk}%\n` +
+        `판정 정확도: ${S.stats.correct}/${S.stats.total} (${acc}%)\n` +
+        `👉 ${CFG.shareUrl}`;
+    }
+    const e = D.endings.find(x => x.id === S.endingId) || D.endings[2];
+    return `🏫 야간 당직실 | NIGHT SCHOOL\n` +
+      `결말: 「${e.title}」 (${e.hanja})\n` +
+      `판정 정확도: ${S.stats.correct}/${S.stats.total} (${acc}%) · 위험도 ${S.risk}%\n` +
+      `학교 괴담 도감: ${Store.getLore().length}/${D.lore.length}\n` +
+      `모든 학생이 집으로 돌아간 것은 아니다.\n👉 ${CFG.shareUrl}`;
   }
-  async function share() {
-    const txt = shareText();
+  async function share(isSettle = false) {
+    const txt = shareText(isSettle);
     let ok = false;
     try { await navigator.clipboard.writeText(txt); ok = true; } catch (e) {
       const ta = el('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select();
@@ -735,98 +874,103 @@
   }
 
   /* =========================================================
-   *  모달: 도감 / 도움말 / 메뉴
+   *  모달 (도감 / 엔딩 목록 / 당직 수칙 / 설정 / 제작 정보)
    * ========================================================= */
   function openCodex() {
     Sound.resume(); Sound.paper();
-    const got = Store.getLore(), ends = Store.getEndings();
+    const got = Store.getLore();
     const cards = D.lore.map(l => got.includes(l.id)
       ? `<button class="codex-card" data-lore="${l.id}"><div class="ico">${l.icon}</div><div class="nm">${l.title}</div><div class="sb">${l.sub}</div></button>`
-      : `<div class="codex-card locked"><div class="ico">？</div><div class="nm">미해금</div><div class="sb">아직 마주치지 못한 이야기</div></div>`).join('');
-    const chips = D.endings.map(e => `<span class="${ends.includes(e.id) ? 'got' : ''}">${ends.includes(e.id) ? e.hanja + ' ' + e.title : '？？？'}</span>`).join('');
-    openModal(`<h2>📜 야사 도감 (${got.length}/${D.lore.length})</h2>
-      <p style="margin-top:0;opacity:.7">검문소에서 마주친 이들에 얽힌 옛이야기가 기록됩니다.</p>
-      <div class="codex-grid">${cards}</div>
-      <h3>획득한 결말 (${ends.length}/${D.endings.length})</h3><div class="ending-chips">${chips}</div>`);
+      : `<div class="codex-card locked"><div class="ico">？</div><div class="nm">미해금</div><div class="sb">아직 마주치지 못한 괴담</div></div>`).join('');
+    openModal(`<h2>📓 학교 괴담 도감 (${got.length}/${D.lore.length})</h2>
+      <p style="opacity:.75;margin-top:0">야간 당직 중 마주친 괴담과 이상현상이 기록됩니다.</p>
+      <div class="codex-grid">${cards}</div>`);
     document.querySelectorAll('[data-lore]').forEach(b => b.addEventListener('click', () => openLore(b.dataset.lore)));
   }
   function openLore(id) {
     Sound.paper();
     const l = D.lore.find(x => x.id === id);
-    openModal(`<div class="lore-view"><div class="ico">${l.icon}</div><h2 style="text-align:center">${l.title}</h2>
-      <p style="text-align:center;text-indent:0;opacity:.6;margin-top:-8px">${l.sub}</p>${l.story.map(p => `<p>${p}</p>`).join('')}
-      <p style="text-align:center;text-indent:0"><button class="btn" id="lore-back">← 도감으로</button></p></div>`);
+    openModal(`<div style="text-align:center;font-size:2.4rem">${l.icon}</div><h2 style="text-align:center">${l.title}</h2>
+      <p style="text-align:center;opacity:.65;margin-top:-6px">${l.sub}</p>${l.story.map(p => `<p>${p}</p>`).join('')}
+      <p style="text-align:center"><button class="btn" id="lore-back">← 도감으로</button></p>`);
     $('#lore-back').addEventListener('click', openCodex);
+  }
+  function openEndingsModal() {
+    Sound.resume(); Sound.paper();
+    const ends = Store.getEndings();
+    const chips = D.endings.map(e => `<div style="padding:10px;border:1px solid #9e967d;border-radius:4px;margin-bottom:8px;opacity:${ends.includes(e.id) ? 1 : .5}">
+      <b>${ends.includes(e.id) ? `${e.hanja} · ${e.title}` : '？ · 미해금 엔딩'}</b>
+      <div style="font-size:.82rem;margin-top:4px">${ends.includes(e.id) ? e.text[0] : '7일차까지의 선택과 단서에 따라 해금됩니다.'}</div>
+    </div>`).join('');
+    openModal(`<h2>🎞 수집한 엔딩 (${ends.length}/${D.endings.length})</h2>${chips}`);
   }
   function openHelp() {
     Sound.resume(); Sound.paper();
-    openModal(`<h2>🏮 검문 요령</h2>
-      <p>그대는 조선 깊은 산속 고갯마루 야간 검문소의 포졸이다. 밤마다 찾아오는 손님의 서류와 정체를 살펴 <b>통과(通)</b> 또는 <b>반려(禁)</b> 도장을 찍어라.</p>
-      <h3>서류 대조</h3>
-      <ul><li><b>호패</b>와 <b>통행첩</b>을 책상 위에서 끌어 나란히 놓고 성명·거주지·날짜를 비교한다.</li>
-      <li>매일 밤 <b>관아 방(규칙)</b>이 추가된다. PC는 왼쪽 아래, 모바일은 서류 탭의 「방(규칙)」에서 확인.</li>
-      <li>제2야부터 <b>현감 살생부</b>가 지급된다. 죽은 자의 이름은 절대 통과 불가.</li></ul>
-      <h3>업경대 (청동거울)</h3>
-      <ul><li>제2야부터 사용 가능. 「업경대」 버튼을 누르고 거울을 손님 얼굴 위로 가져가면 <b>본모습</b>이 비친다.</li>
-      <li>요괴의 정체를 밝힌 뒤 반려하면 큰 포상을 받는다.</li></ul>
-      <h3>질문 · 판정 · 정산</h3>
-      <ul><li>💬 질문 버튼으로 손님을 추궁할 수 있다.</li>
-      <li>잘못 판정하면 <b>경고장</b>과 벌금. 하루가 끝나면 일당·보너스·벌금·땔감/쌀값이 정산된다.</li>
-      <li>뇌물을 받거나, 규정을 어기고 누군가를 도우면… 그 선택은 결말로 돌아온다.</li></ul>
-      <p style="opacity:.7">결말은 모두 4가지. 진행 상황과 도감은 브라우저에 자동 저장된다.</p>`);
+    openModal(`<h2>📋 야간 당직 수칙 및 매뉴얼</h2>
+      <p>2003년 11월, 당신은 세화고등학교의 야간 당직자입니다. 7일 밤 동안 학생·교직원의 귀가를 판별하고 교내 이상현상을 감시하십시오.</p>
+      <h3>1. 서류 대조 및 판별</h3>
+      <ul><li><b>학생증</b>, <b>귀가 허가증</b>, <b>출석부/실종자 기록</b>을 끌어 나란히 놓고 대조하세요.</li>
+      <li><b>귀가 허용(許)</b> / <b>신원 재확인(査)</b> / <b>귀가 보류(留)</b> 버튼을 사용하세요.</li></ul>
+      <h3>2. CCTV · 유선전화 · 교내 방송</h3>
+      <ul><li>우측 상단 탭에서 <b>📹 CCTV (12채널)</b>와 <b>📞 전화·방송</b>을 수시로 확인하세요.</li>
+      <li>당직실 내부가 CCTV에 비치면 즉시 모니터 전원을 끄고, 5층 전화는 받지 마세요.</li></ul>
+      <h3>3. 감식기 (M)</h3>
+      <ul><li>DAY 2부터 감식기를 켜고 방문객 얼굴 위로 드래그하여 이상 반응을 확인할 수 있습니다.</li></ul>`);
   }
-  function openMenu() {
+  function openSettingsModal() {
     Sound.resume(); Sound.click();
+    const st = Store.getSettings();
     const volPct = Math.round(Sound.volume * 100);
-    openModal(`<h2>☰ 메뉴 및 음향 설정</h2>
+    openModal(`<h2>⚙ 환경 설정</h2>
       <div class="sound-box">
         <div class="sound-row">
           <label for="m-vol">🔊 전체 음량 (<b id="m-vol-val">${volPct}%</b>)</label>
           <input type="range" id="m-vol" min="0" max="100" value="${volPct}">
         </div>
-        <div class="sound-test">
-          <span>효과음 시연:</span>
-          <button class="q-chip sfx-demo" data-sfx="stamp">도장(通)</button>
-          <button class="q-chip sfx-demo" data-sfx="hopae">나무 호패</button>
-          <button class="q-chip sfx-demo" data-sfx="coin">엽전</button>
-          <button class="q-chip sfx-demo" data-sfx="ghost">원혼 곡소리</button>
-          <button class="q-chip sfx-demo" data-sfx="fox">구미호</button>
-        </div>
+        <div class="sound-row"><label><input type="checkbox" id="opt-flicker" ${st.noFlicker ? 'checked' : ''}> 화면 깜빡임 효과 비활성화</label></div>
+        <div class="sound-row"><label><input type="checkbox" id="opt-shake" ${st.noShake ? 'checked' : ''}> 화면 흔들림 효과 비활성화</label></div>
+        <div class="sound-row"><label><input type="checkbox" id="opt-large" ${st.largeText ? 'checked' : ''}> 큰 글씨 모드</label></div>
       </div>
       <div class="menu-list">
-        <button class="btn" id="m-help">검문 요령</button>
-        <button class="btn" id="m-codex">야사 도감</button>
-        <button class="btn" id="m-title">처음 화면으로 (오늘 밤 처음부터 이어하기)</button>
-        <button class="btn ghost" id="m-reset" style="color:#b8292f">모든 기록 초기화</button>
+        <button class="btn ghost" id="m-reset" style="color:#b8292f">모든 저장 데이터 초기화</button>
       </div>`);
-    const volInput = $('#m-vol');
-    volInput.oninput = () => {
-      const v = Number(volInput.value) / 100;
-      $('#m-vol-val').textContent = volInput.value + '%';
+    $('#m-vol').oninput = e => {
+      const v = Number(e.target.value) / 100;
+      $('#m-vol-val').textContent = e.target.value + '%';
       Sound.resume();
       if (Sound.muted && v > 0) { Sound.setMuted(false); syncSoundButtons(); }
       Sound.setVolume(v);
       Store.setSettings({ volume: v, muted: Sound.muted });
     };
-    volInput.onchange = () => Sound.abacus(false);
-    document.querySelectorAll('.sfx-demo').forEach(b => b.addEventListener('click', () => {
-      Sound.resume();
-      if (Sound.muted) { Sound.setMuted(false); syncSoundButtons(); }
-      const k = b.dataset.sfx;
-      if (k === 'stamp') Sound.stamp('pass');
-      else if (k === 'hopae') Sound.woodClack();
-      else if (k === 'coin') Sound.coin();
-      else if (k === 'ghost') Sound.ghostSigh();
-      else if (k === 'fox') Sound.gumihoScream();
-    }));
-    $('#m-help').onclick = openHelp;
-    $('#m-codex').onclick = openCodex;
-    $('#m-title').onclick = () => { closeModal(); Sound.stopAmbient(); refreshTitle(); show('screen-title'); };
+    $('#opt-flicker').onchange = e => { Store.setSettings({ noFlicker: e.target.checked }); applyAccessibility(); };
+    $('#opt-shake').onchange = e => { Store.setSettings({ noShake: e.target.checked }); applyAccessibility(); };
+    $('#opt-large').onchange = e => { Store.setSettings({ largeText: e.target.checked }); applyAccessibility(); };
     $('#m-reset').onclick = () => {
-      if (confirm('진행 상황, 야사 도감, 엔딩 기록이 모두 지워집니다. 계속할까요?')) {
-        Store.resetAll(); closeModal(); Sound.stopAmbient(); refreshTitle(); show('screen-title'); toast('모든 기록을 지웠습니다.');
+      if (confirm('진행 상황, 괴담 도감, 엔딩 기록을 모두 초기화할까요?')) {
+        Store.resetAll(); closeModal(); Sound.stopAmbient(); refreshTitle(); show('screen-title'); toast('모든 데이터를 초기화했습니다.');
       }
     };
+  }
+  function openCredits() {
+    Sound.resume(); Sound.click();
+    openModal(`<h2>🏫 제작 정보</h2>
+      <p><b>야간 당직실 (NIGHT SCHOOL)</b></p>
+      <p>한국형 공포 웹게임 《야간 검문소: 전설의 고향》의 게임 엔진을 기반으로 제작된 2003년 한국 고등학교 배경의 심리 공포 추리 게임입니다.</p>
+      <p style="font-size:.84rem;opacity:.75">배경·캐릭터·사건은 모두 가상의 창작 설정이며, Web Audio API 절차적 사운드와 정적 웹 아키텍처로 구현되었습니다.</p>`);
+  }
+  function openMenu() {
+    Sound.resume(); Sound.click();
+    openModal(`<h2>☰ 당직실 메뉴</h2>
+      <div class="menu-list">
+        <button class="btn" id="m-help">당직 수칙 매뉴얼</button>
+        <button class="btn" id="m-codex">학교 괴담 도감</button>
+        <button class="btn" id="m-settings">환경 설정</button>
+        <button class="btn" id="m-title">메인 화면으로 (자동 저장됨)</button>
+      </div>`);
+    $('#m-help').onclick = openHelp;
+    $('#m-codex').onclick = openCodex;
+    $('#m-settings').onclick = openSettingsModal;
+    $('#m-title').onclick = () => { closeModal(); Sound.stopAmbient(); refreshTitle(); show('screen-title'); };
   }
 
   /* =========================================================
@@ -837,32 +981,79 @@
     if (st.volume !== undefined) Sound.setVolume(st.volume);
     Sound.setMuted(!!st.muted);
     Sound.setAmbient(st.ambient !== false);
+    applyAccessibility();
     syncSoundButtons();
     refreshTitle();
     preloadArt();
 
-    // 첫 사용자 입력 시 Web Audio 자동 활성화 및 타이틀 밤바람 앰비언스 시작
+    CCTV.init({
+      onResolve: anom => {
+        if (S && S.dayLog) {
+          S.stats.anomaliesFound++;
+          S.dayLog.anomalies++;
+          if (anom.lore) unlockLoreWithToast(anom.lore);
+          toast(`✓ CCTV 이상현상 대응 완료: ${anom.title}`, 'good', 2800);
+        }
+      },
+      onPowerOff: () => {
+        toast('⏻ 모니터 전원을 차단해 당직실 시선을 끊었습니다!', 'good', 3000);
+      }
+    });
+
+    Comms.init({
+      onCallChoice: (callObj, action) => {
+        if (callObj.lore) unlockLoreWithToast(callObj.lore);
+        if (callObj.trapAnswer && action === 'answer') {
+          S.flags.answered5fTrap = true;
+          addRisk(25);
+          Sound.wrong();
+          toast('⚠ 5층 전화 수칙 위반! 수화기 너머에서 차가운 숨소리가 들렸습니다.', 'bad', 3600);
+        } else if (callObj.trapAnswer && action === 'ignore') {
+          Sound.good();
+          toast('✓ 5층 발신 전화를 무시하여 수칙을 지켰습니다.', 'good', 2600);
+        }
+      },
+      onPAAction: (paObj, action) => {
+        if (action === 'cut' && paObj && paObj.anomalous) {
+          Sound.good();
+          toast('🔇 비정상 교내 방송을 차단했습니다.', 'good', 2600);
+        }
+      }
+    });
+
+    window.GameCommsDial = target => {
+      if (target === 'office') {
+        if (cur && cur.v) return cur.v.checkResult || '교무실 당직 확인 완료.';
+        return '교무실 내선 연결됨. 현재 야간 근무 특이사항 없음.';
+      }
+      if (target === 'principal') return '교장실 응답 없음. (녹음: "1993년 별관 일은 누구에게도 발설하지 말 것.")';
+      if (target === 'nurse') return '보건실 내선 연결됨. 아무도 없는 보건실 수화기 너머로 바람 소리만 들린다.';
+      return '통화 중입니다.';
+    };
+
     const unlockAudio = () => {
       Sound.resume();
-      if ($('#screen-title').classList.contains('active') && Sound.ambientOn && !Sound.muted) {
-        Sound.startAmbient(1);
-      }
+      if ($('#screen-title').classList.contains('active') && Sound.ambientOn && !Sound.muted) Sound.startAmbient(1);
       document.removeEventListener('pointerdown', unlockAudio);
       document.removeEventListener('keydown', unlockAudio);
     };
     document.addEventListener('pointerdown', unlockAudio, { passive: true });
     document.addEventListener('keydown', unlockAudio);
-    document.addEventListener('pointerover', e => {
-      if (e.target.closest('button')) Sound.hover();
-    });
+
+    document.querySelectorAll('.con-tab').forEach(b => b.addEventListener('click', () => switchConsole(b.dataset.mode)));
+    $('#btn-phone-top').addEventListener('click', () => switchConsole('phone'));
+    $('#btn-pa-top').addEventListener('click', () => switchConsole('phone'));
 
     $('#btn-new').addEventListener('click', () => {
-      if (Store.getSave() && !confirm('저장된 진행 상황이 있습니다. 새로 시작할까요?')) return;
+      if (Store.getSave() && !confirm('진행 중인 당직 기록이 있습니다. 새로 시작할까요?')) return;
       newGame();
     });
     $('#btn-continue').addEventListener('click', continueGame);
     $('#btn-codex').addEventListener('click', openCodex);
+    $('#btn-endings-list').addEventListener('click', openEndingsModal);
     $('#btn-help').addEventListener('click', openHelp);
+    $('#btn-settings').addEventListener('click', openSettingsModal);
+    $('#btn-credits').addEventListener('click', openCredits);
     $('#btn-mute-title').addEventListener('click', toggleMute);
     $('#btn-mute').addEventListener('click', toggleMute);
     $('#btn-ambient').addEventListener('click', toggleAmbient);
@@ -871,23 +1062,30 @@
     $('#speech').addEventListener('click', onSpeechClick);
     $('#btn-mirror').addEventListener('click', toggleMirror);
     $('#btn-pass').addEventListener('click', () => decide('pass'));
+    $('#btn-check').addEventListener('click', recheckIdentity);
     $('#btn-deny').addEventListener('click', () => decide('deny'));
     $('#btn-next-day').addEventListener('click', afterSettle);
-    $('#btn-share').addEventListener('click', share);
+    $('#btn-settle-share').addEventListener('click', () => share(true));
+    $('#btn-share').addEventListener('click', () => share(false));
     $('#btn-ending-codex').addEventListener('click', openCodex);
     $('#btn-restart').addEventListener('click', newGame);
     $('#btn-to-title').addEventListener('click', () => { Sound.click(); refreshTitle(); show('screen-title'); });
     $('#modal-close').addEventListener('click', closeModal);
     $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
+
     document.addEventListener('keydown', e => {
       if (e.key === 'Escape') closeModal();
       if (!$('#screen-game').classList.contains('active') || $('#modal').classList.contains('open')) return;
       if (e.key === 'm' || e.key === 'M') toggleMirror();
-      if (e.key === ' ' ) { e.preventDefault(); onSpeechClick(); }
+      if (e.key === ' ') { e.preventDefault(); onSpeechClick(); }
     });
     bindLens();
     window.addEventListener('resize', () => Object.values(docs).forEach(n => setPos(n, n.offsetLeft, n.offsetTop)));
-    document.addEventListener('visibilitychange', () => { if (document.hidden) Sound.stopAmbient(); else if ($('#screen-game').classList.contains('active')) Sound.startAmbient(); });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) Sound.stopAmbient();
+      else if ($('#screen-game').classList.contains('active')) Sound.startAmbient(day().id);
+    });
   }
+
   document.addEventListener('DOMContentLoaded', init);
 })();

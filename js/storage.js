@@ -1,37 +1,85 @@
 /* =========================================================
- *  localStorage 저장 — 진행 상태 / 야사 도감 / 엔딩 / 설정
+ *  localStorage 저장 — 야간 당직실 (NIGHT SCHOOL)
+ *  진행 상태 / 학교 괴담 도감 / 엔딩 / 환경 설정 (버전 관리)
  * ========================================================= */
 window.Store = (() => {
-  const KEY = 'yagan-geommunso-v1';
-  const blank = () => ({ save: null, lore: [], endings: [], settings: { muted: false, ambient: true, volume: 0.85 }, plays: 0 });
+  const KEY = 'nightschool-v1';
+  const VERSION = 1;
+
+  const blank = () => ({
+    version: VERSION,
+    save: null,
+    lore: [],
+    endings: [],
+    settings: {
+      muted: false,
+      ambient: true,
+      volume: 0.85,
+      noFlicker: false,
+      noShake: false,
+      largeText: false
+    },
+    plays: 0
+  });
 
   function read() {
     try {
       const raw = localStorage.getItem(KEY);
       if (!raw) return blank();
-      return Object.assign(blank(), JSON.parse(raw));
-    } catch (e) { return blank(); }
+      const parsed = JSON.parse(raw);
+      const base = blank();
+      if (!parsed || typeof parsed !== 'object') return base;
+      return {
+        version: VERSION,
+        save: parsed.save || null,
+        lore: Array.isArray(parsed.lore) ? parsed.lore : [],
+        endings: Array.isArray(parsed.endings) ? parsed.endings : [],
+        settings: Object.assign(base.settings, parsed.settings || {}),
+        plays: Number(parsed.plays) || 0
+      };
+    } catch (e) {
+      return blank();
+    }
   }
+
   function write(d) {
-    try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {}
+    try {
+      d.version = VERSION;
+      localStorage.setItem(KEY, JSON.stringify(d));
+    } catch (e) {}
   }
-  function update(fn) { const d = read(); fn(d); write(d); return d; }
+
+  function update(fn) {
+    const d = read();
+    fn(d);
+    write(d);
+    return d;
+  }
 
   return {
+    getVersion: () => VERSION,
     getSave: () => read().save,
     setSave: s => update(d => { d.save = JSON.parse(JSON.stringify(s)); }),
     clearSave: () => update(d => { d.save = null; }),
     getLore: () => read().lore,
     unlockLore: id => {
       let isNew = false;
-      update(d => { if (!d.lore.includes(id)) { d.lore.push(id); isNew = true; } });
+      update(d => {
+        if (id && !d.lore.includes(id)) {
+          d.lore.push(id);
+          isNew = true;
+        }
+      });
       return isNew;
     },
     getEndings: () => read().endings,
-    unlockEnding: id => update(d => { if (!d.endings.includes(id)) d.endings.push(id); d.plays++; }),
+    unlockEnding: id => update(d => {
+      if (id && !d.endings.includes(id)) d.endings.push(id);
+      d.plays++;
+    }),
+    getPlays: () => read().plays,
     getSettings: () => read().settings,
     setSettings: s => update(d => { d.settings = Object.assign(d.settings, s); }),
     resetAll: () => write(blank())
   };
 })();
-
