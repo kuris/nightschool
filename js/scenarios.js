@@ -113,8 +113,7 @@ window.GAME_DATA = {
           outcomes: { pass: {} }
         },
         {
-          id: 'd1_yujin', name: '최유진', title: '1-4 전입생 최유진', role: 'student', gender: 'f', imgBase: 'student_f',
-          look: { style: 'ponytail', gender: 'f', role: 'student', expr: 'sad' }, trueForm: null,
+          id: 'd1_yujin', name: '최유진', title: '1-4 전입생 최유진', role: 'student', gender: 'f', look: { style: "ponytail", gender: "f", role: "student", expr: "sad", skin: "#edd0b8", hair: "#241c18", outfit: "cardigan", cloth: "#5c4b3b", clip: "#e11d48", bg: "#1c2621" }, trueForm: null,
           dialogue: ['저... 오늘 전학 온 1학년 4반 최유진이에요.', '아직 학생증이 안 나와서 임시 허가증만 받았어요.'],
           questions: [
             { q: '담임 선생님은 아시니?', a: '네, 아까 교무실에 말씀드려 놓으셨다고 했어요.' }
@@ -128,8 +127,7 @@ window.GAME_DATA = {
           outcomes: { pass: {} }
         },
         {
-          id: 'd1_taewoo', name: '강태우', title: '학생증 분실 학생', role: 'student', gender: 'm', imgBase: 'student_m',
-          look: { style: 'short', gender: 'm', role: 'student', expr: 'shifty' }, trueForm: null,
+          id: 'd1_taewoo', name: '강태우', title: '학생증 분실 학생', role: 'student', gender: 'm', look: { style: "spiky", gender: "m", role: "student", expr: "shifty", skin: "#dcb28e", hair: "#1a1817", outfit: "hoodie", cloth: "#374151", bandaid: true, bg: "#1a2224" }, trueForm: null,
           dialogue: ['아, 선생님 저 2-5 강태우인데요. 학생증을 교실에 두고 온 것 같아요.', '그냥 보내주시면 안 될까요?'],
           questions: [
             { q: '허가증은 어디 있니?', a: '그... 담임 선생님이 퇴근하셔서 못 받았어요.' }
@@ -214,8 +212,7 @@ window.GAME_DATA = {
       ],
       visitors: [
         {
-          id: 'd2_subin', name: '정수빈', title: '3-1 정수빈', role: 'student', gender: 'f', imgBase: 'student_f',
-          look: { style: 'long', gender: 'f', role: 'student', expr: 'calm' }, trueForm: null,
+          id: 'd2_subin', name: '정수빈', title: '3-1 정수빈', role: 'student', gender: 'f', look: { style: "long", gender: "f", role: "student", expr: "tired", skin: "#e8cbb2", hair: "#1b1716", glasses: "round", outfit: "vest", cloth: "#1e293b", bg: "#172026" }, trueForm: null,
           dialogue: ['선생님, 3학년 1반 정수빈입니다. 수능이 얼마 안 남아서 조금 더 공부하다 나왔어요.'],
           questions: [{ q: '음악실 쪽에서 소리 안 들렸니?', a: '어? 지나오는데 피아노 조율하는 소리가 살짝 들리긴 했어요.' }],
           checkResult: '출석부 3-1 정수빈(2003-3109) 정상 일치.',
@@ -227,8 +224,7 @@ window.GAME_DATA = {
           outcomes: { pass: {} }
         },
         {
-          id: 'd2_haeun', name: '송하은', title: '1-3 송하은', role: 'student', gender: 'f', imgBase: 'student_f',
-          look: { style: 'bob', gender: 'f', role: 'student', expr: 'calm' }, trueForm: null,
+          id: 'd2_haeun', name: '송하은', title: '1-3 송하은', role: 'student', gender: 'f', look: { style: "twintail", gender: "f", role: "student", expr: "calm", skin: "#f0d3bc", hair: "#2b1d16", freckles: true, outfit: "blazer", tie: "#991b1b", bg: "#221d1c" }, trueForm: null,
           dialogue: ['안녕하세요! 1학년 3반 송하은이에요. 엄마가 전화하셨을 수도 있는데 지금 가요!'],
           questions: [{ q: '왜 이렇게 늦었니?', a: '친구랑 매점 앞 자판기에서 코코아 뽑아 먹다가요.' }],
           checkResult: '학부모 전화 확인 대상 — 정상 학생 일치.',
@@ -240,8 +236,7 @@ window.GAME_DATA = {
           outcomes: { pass: {} }
         },
         {
-          id: 'd2_dohyun', name: '한도현', title: '음악실 연습생 한도현', role: 'student', gender: 'm', imgBase: 'student_m',
-          look: { style: 'short', gender: 'm', role: 'student', expr: 'calm' }, trueForm: null,
+          id: 'd2_dohyun', name: '한도현', title: '음악실 연습생 한도현', role: 'student', gender: 'm', look: { style: "parted", gender: "m", role: "student", expr: "calm", skin: "#e2bfa0", hair: "#161618", glasses: true, outfit: "vest", cloth: "#283645", bg: "#162124" }, trueForm: null,
           dialogue: ['2학년 2반 한도현입니다. 음대 실기 때문에 음악실 사용 허가 받고 남았습니다.'],
           questions: [{ q: '지금 시간은 몇 시지?', a: '11시 20분입니다. 자정 전에 나오라고 하셔서 바로 정리하고 나왔어요.' }],
           checkResult: '출석부에 음악실 사용 허가(22:00~23:30) 기재 확인.',
@@ -267,8 +262,7 @@ window.GAME_DATA = {
           outcomes: { pass: {} }
         },
         {
-          id: 'd2_mirror_girl', name: '윤지아', title: '창백한 여학생', role: 'student', gender: 'f', imgBase: 'student_f',
-          look: { style: 'long', gender: 'f', role: 'student', expr: 'shifty' }, trueForm: 'ghost',
+          id: 'd2_mirror_girl', name: '윤지아', title: '창백한 여학생', role: 'student', gender: 'f', look: { style: "hime", gender: "f", role: "student", expr: "shifty", skin: "#d9dad8", hair: "#0d0d10", outfit: "blazer", cloth: "#161b22", bg: "#121a1f" }, trueForm: 'ghost',
           dialogue: ['저기... 거울 좀 잠깐 빌려주실 수 있나요? 머리가 엉켜서...', '제 얼굴이 지금 웃고 있나요, 울고 있나요?'],
           questions: [{ q: '출석부에 이름이 없는데?', a: '어? 이상하네요... 저 매일 2층 여자화장실 거울 앞에 있는데.' }],
           checkResult: '감식기(M) 및 출석부 대조: 학적부에 존재하지 않는 인물.',
@@ -285,8 +279,7 @@ window.GAME_DATA = {
           }
         },
         {
-          id: 'd2_piano_ghost', name: '임채원', title: '젖은 교복의 학생', role: 'student', gender: 'f', imgBase: 'student_f',
-          look: { style: 'long', gender: 'f', role: 'student', expr: 'sad' }, trueForm: 'wonhon',
+          id: 'd2_piano_ghost', name: '임채원', title: '젖은 교복의 학생', role: 'student', gender: 'f', look: { style: "wavy", gender: "f", role: "student", expr: "sad", skin: "#d5d9dc", hair: "#121316", outfit: "sailor_1993", bg: "#1a1b24" }, trueForm: 'wonhon',
           dialogue: ['자정이 지났네요... 음악실 피아노 소리가 멈추질 않아요.', '선생님, 제 악보 좀 대신 찾아주실래요?'],
           questions: [{ q: '몇 학년 몇 반이니?', a: '3학년 5반... 1993년에 졸업했어야 했는데.' }],
           checkResult: '1993년 학생증 소지. 2003년 출석부 미등재.',
@@ -337,8 +330,7 @@ window.GAME_DATA = {
       ],
       visitors: [
         {
-          id: 'd3_jaeseok', name: '윤재석', title: '농구부 윤재석', role: 'student', gender: 'm', imgBase: 'student_m',
-          look: { style: 'short', gender: 'm', role: 'student', expr: 'calm' }, trueForm: null,
+          id: 'd3_jaeseok', name: '윤재석', title: '농구부 윤재석', role: 'student', gender: 'm', look: { style: "buzz", gender: "m", role: "student", expr: "calm", skin: "#cfa07a", hair: "#18181a", outfit: "tracksuit", cloth: "#1e3a5f", bg: "#18222a" }, trueForm: null,
           dialogue: ['3학년 4반 윤재석입니다. 야간 훈련 끝나고 샤워하고 오느라 늦었어요.'],
           questions: [{ q: '체육관 불은 껐니?', a: '네, 셔터도 다 내렸어요. 근데 나올 때 누가 공을 퉁퉁 튕기는 것 같더라고요...' }],
           checkResult: '출석부 3-4 윤재석(운동부 야간훈련) 정상 일치.',
@@ -350,8 +342,7 @@ window.GAME_DATA = {
           outcomes: { pass: {} }
         },
         {
-          id: 'd3_janitor', name: '박영수', title: '청소 담당 박영수', role: 'staff', gender: 'm', imgBase: 'teacher_m',
-          look: { style: 'cap', gender: 'm', role: 'janitor', age: 'old', expr: 'calm' }, trueForm: null,
+          id: 'd3_janitor', name: '박영수', title: '청소 담당 박영수', role: 'staff', gender: 'm', look: { style: "cap", gender: "m", role: "janitor", age: "old", expr: "calm", skin: "#cfa684", outfit: "janitor", cloth: "#334155", bg: "#1a1f24" }, trueForm: null,
           dialogue: ['당직 양반, 고생 많수. 오늘 본관 쓰레기 분리수거 끝내고 퇴근하오.', '지하 창고 문은 내가 자물쇠 채워놨으니 누가 열자고 해도 열지 마우.'],
           questions: [{ q: '계단 세어보신 적 있나요?', a: '허허, 밤에 계단 세는 거 아니여. 13번째 칸을 밟으면 못 내려온다는 소리가 있어.' }],
           checkResult: '시설 관리 직원증 정상 확인 (S-1996-02).',
@@ -363,8 +354,7 @@ window.GAME_DATA = {
           outcomes: { pass: {} }
         },
         {
-          id: 'd3_eunbi', name: '조은비', title: '1993년 졸업앨범의 학생', role: 'student', gender: 'f', imgBase: 'student_f',
-          look: { style: 'bob', gender: 'f', role: 'student', expr: 'sad' }, trueForm: 'wonhon',
+          id: 'd3_eunbi', name: '조은비', title: '1993년 졸업앨범의 학생', role: 'student', gender: 'f', look: { style: "bob", gender: "f", role: "student", expr: "sad", skin: "#dcdad5", hair: "#1c1817", outfit: "sailor_1993", mole: true, bg: "#211d1a" }, trueForm: 'wonhon',
           dialogue: ['선생님... 오늘 집으로 가는 버스가 아직 있나요?', '제 친구들이 다 2층에서 기다리고 있는데 저만 먼저 가도 될까요?'],
           questions: [{ q: '학번이 1993으로 시작하는데?', a: '어? 올해가 1993년 아니에요? 11월 5일...' }],
           checkResult: '⚠ 실종자 기록 일치: 1993년 2학년 4반 조은비 (미귀가 실종자).',
@@ -381,8 +371,7 @@ window.GAME_DATA = {
           }
         },
         {
-          id: 'd3_fan_boy', name: '이준호', title: '땀 흘리는 남학생', role: 'student', gender: 'm', imgBase: 'student_m',
-          look: { style: 'short', gender: 'm', role: 'student', expr: 'shifty' }, trueForm: 'anomaly',
+          id: 'd3_fan_boy', name: '이준호', title: '땀 흘리는 남학생', role: 'student', gender: 'm', look: { style: "bowl", gender: "m", role: "student", expr: "shifty", skin: "#e0c2a8", hair: "#191716", outfit: "blazer", cloth: "#242e38", bg: "#1b2620" }, trueForm: 'anomaly',
           dialogue: ['선생님, 3층 교실 선풍기가 혼자 계속 돌아가는데 코드가 안 빠져요...', '너무 시끄러워서 그냥 나왔어요. 집에 보내주세요.'],
           questions: [{ q: '출석부에는 이름이 없는데?', a: '전 3학년... 아니 2학년... 잠깐만요.' }],
           checkResult: '출석부 미등재. 학번 위조(2003-0011).',
@@ -399,8 +388,7 @@ window.GAME_DATA = {
           }
         },
         {
-          id: 'd3_slipper', name: '박미라', title: '빨간 실내화의 여학생', role: 'student', gender: 'f', imgBase: 'student_f',
-          look: { style: 'long', gender: 'f', role: 'student', expr: 'sad' }, trueForm: 'wonhon',
+          id: 'd3_slipper', name: '박미라', title: '빨간 실내화의 여학생', role: 'student', gender: 'f', look: { style: "long", gender: "f", role: "student", expr: "sad", skin: "#d8dce0", hair: "#0f1012", outfit: "cardigan", cloth: "#4b2c2c", bg: "#1f1518" }, trueForm: 'wonhon',
           dialogue: ['선생님... 복도 끝에서 제 빨간 실내화 한 짝 못 보셨어요?', '실내화 안 신고 나가면 혼나는데...'],
           questions: [{ q: '신발주머니는 어딨니?', a: '계단 13번째 칸에 두고 온 것 같아요...' }],
           checkResult: '감식기 반응: 발밑 그림자 없음. 2003년 학적부 미등재.',
@@ -417,8 +405,7 @@ window.GAME_DATA = {
           }
         },
         {
-          id: 'd3_parent', name: '김영숙', title: '학부모 김영숙', role: 'staff', gender: 'f', imgBase: 'nurse_f',
-          look: { style: 'bob', gender: 'f', role: 'parent', expr: 'calm' }, trueForm: null,
+          id: 'd3_parent', name: '김영숙', title: '학부모 김영숙', role: 'staff', gender: 'f', look: { style: "wavy", gender: "f", role: "parent", expr: "tired", skin: "#e2bfa2", hair: "#2b201b", outfit: "coat", cloth: "#635142", scarf: "#7c2d12", bg: "#211d1a" }, trueForm: null,
           dialogue: ['수고하십니다. 2학년 3반 김민준 엄마예요. 아들이 지갑을 두고 갔다고 해서 잠깐 들렀어요.'],
           questions: [{ q: '민준이는 아까 22시에 귀가했습니다.', a: '네, 집에서 지갑 찾다가 전화 와서 대신 가지러 왔어요. 바로 나갈게요.' }],
           checkResult: '외부인 방문 기록 대장 확인 완료 (신분증 확인).',
@@ -464,8 +451,7 @@ window.GAME_DATA = {
       ],
       visitors: [
         {
-          id: 'd4_jihoon', name: '박지훈', title: '3-2 박지훈', role: 'student', gender: 'm', imgBase: 'student_m',
-          look: { style: 'short', gender: 'm', role: 'student', expr: 'calm' }, trueForm: null,
+          id: 'd4_jihoon', name: '박지훈', title: '3-2 박지훈', role: 'student', gender: 'm', look: { style: "parted", gender: "m", role: "student", expr: "calm", skin: "#e4c2a2", hair: "#1c1917", glasses: "round", outfit: "cardigan", cloth: "#3b4252", bg: "#192128" }, trueForm: null,
           dialogue: ['선생님, 3학년 2반 박지훈입니다. 보충수업 끝내고 가요.'],
           questions: [{ q: '과학실 쪽 지나왔니?', a: '네, 지나오는데 안에서 달그락거리는 소리가 나서 막 뛰었어요.' }],
           checkResult: '출석부 3-2 박지훈(2003-3208) 정상 일치.',
@@ -477,8 +463,7 @@ window.GAME_DATA = {
           outcomes: { pass: {} }
         },
         {
-          id: 'd4_jinwoo', name: '서진우', title: '1993년 학생증의 남학생', role: 'student', gender: 'm', imgBase: 'student_m',
-          look: { style: 'short', gender: 'm', role: 'student', expr: 'sad' }, trueForm: 'wonhon',
+          id: 'd4_jinwoo', name: '서진우', title: '1993년 학생증의 남학생', role: 'student', gender: 'm', look: { style: "bowl", gender: "m", role: "student", expr: "sad", skin: "#d6d7d4", hair: "#161618", outfit: "blazer", cloth: "#23272e", bandaid: true, bg: "#1d1c22" }, trueForm: 'wonhon',
           dialogue: ['선생님, 저 1학년 2반 서진우예요. 별관에서 자다가 늦었어요.', '눈이 좀 매워서 그러는데 물 한 잔만 주실 수 있나요?'],
           questions: [{ q: '별관에 연기가 났었니?', a: '네... 문이 밖에서 잠겨 있어서 못 나왔어요. 아직도 숨이 막혀요.' }],
           checkResult: '⚠ 1993년 실종자 명단 및 졸업앨범 누락자 일치.',
@@ -495,8 +480,7 @@ window.GAME_DATA = {
           }
         },
         {
-          id: 'd4_twin_a', name: '한지민', title: '2-1 한지민', role: 'student', gender: 'f', imgBase: 'student_f',
-          look: { style: 'bob', gender: 'f', role: 'student', expr: 'calm' }, trueForm: null,
+          id: 'd4_twin_a', name: '한지민', title: '2-1 한지민', role: 'student', gender: 'f', look: { style: "bob", gender: "f", role: "student", expr: "calm", skin: "#edd2bc", hair: "#1a1715", clip: "#2563eb", mole: true, outfit: "blazer", tie: "#1e3a8a", bg: "#182421" }, trueForm: null,
           dialogue: ['2학년 1반 한지민입니다. 감기 기운이 있어서 보건실 들렀다 가요.'],
           questions: [{ q: '쌍둥이 있니?', a: '네? 저 외동인데요...' }],
           checkResult: '교무실 확인: 2-1 한지민은 1명뿐이며, 아직 미귀가 상태.',
@@ -508,8 +492,7 @@ window.GAME_DATA = {
           outcomes: { pass: {} }
         },
         {
-          id: 'd4_twin_b', name: '한지민?', title: '똑같은 얼굴의 여학생', role: 'student', gender: 'f', imgBase: 'student_f',
-          look: { style: 'bob', gender: 'f', role: 'student', expr: 'shifty' }, trueForm: 'anomaly',
+          id: 'd4_twin_b', name: '한지민?', title: '똑같은 얼굴의 여학생', role: 'student', gender: 'f', look: { style: "bob", gender: "f", role: "student", expr: "shifty", skin: "#edd2bc", hair: "#1a1715", clip: "#2563eb", mole: true, outfit: "blazer", tie: "#1e3a8a", bg: "#182421" }, trueForm: 'anomaly',
           dialogue: ['선생님, 2학년 1반 한지민이에요. 이제 집에 갈게요.'],
           questions: [{ q: '방금 전에 나갔잖아?', a: '(입꼬리만 올리며) 아니에요. 방금 나간 건 쟤고, 내가 진짜예요.' }],
           checkResult: '⚠ 똑같은 얼굴의 두 번째 방문자! 감식기(M) 반응 이상.',
@@ -526,8 +509,7 @@ window.GAME_DATA = {
           }
         },
         {
-          id: 'd4_fake_teacher', name: '김도윤', title: '존재하지 않는 담임교사', role: 'staff', gender: 'm', imgBase: 'teacher_m',
-          look: { style: 'short', gender: 'm', role: 'teacher', glasses: true, expr: 'shifty' }, trueForm: 'anomaly',
+          id: 'd4_fake_teacher', name: '김도윤', title: '존재하지 않는 담임교사', role: 'staff', gender: 'm', look: { style: "receding", gender: "m", role: "teacher", expr: "shifty", skin: "#d4b69a", hair: "#2e2d2b", glasses: true, outfit: "suit", cloth: "#1f2428", tie: "#4c1d95", bg: "#1a1a22" }, trueForm: 'anomaly',
           dialogue: ['당직 선생님, 나 3학년 7반 담임 김도윤 교사요. 급한 일이 있어 먼저 가보겠소.'],
           questions: [{ q: '우리 학교 3학년은 5반까지 아닌가요?', a: '허허... 요즘 애들이 많아서 7반이 새로 생겼나 보오.' }],
           checkResult: '교무실 내선 확인: 3학년 7반 및 김도윤 교사는 본교에 존재하지 않음.',
@@ -544,8 +526,7 @@ window.GAME_DATA = {
           }
         },
         {
-          id: 'd4_chalkboard', name: '강현우', title: '칠판 분필가루 묻은 학생', role: 'student', gender: 'm', imgBase: 'student_m',
-          look: { style: 'short', gender: 'm', role: 'student', expr: 'calm' }, trueForm: null,
+          id: 'd4_chalkboard', name: '강현우', title: '칠판 분필가루 묻은 학생', role: 'student', gender: 'm', look: { style: "short", gender: "m", role: "student", expr: "calm", skin: "#dfb796", hair: "#151517", outfit: "tracksuit", cloth: "#1b4332", bg: "#15261e" }, trueForm: null,
           dialogue: ['2학년 3반 강현우입니다. 주번이라 칠판 지우고 오느라 늦었어요.', '이상하게 칠판을 지워도 제 이름 옆에 모르는 애들 이름이 자꾸 적혀 있더라고요.'],
           questions: [{ q: '무슨 이름이 적혀 있었니?', a: '조은비, 서진우, 임채원... 10년 전 선배들인가 봐요.' }],
           checkResult: '교무실 확인: 2-3 주번 강현우 정상 확인.',
@@ -592,8 +573,7 @@ window.GAME_DATA = {
       ],
       visitors: [
         {
-          id: 'd5_5f_student', name: '남궁혁', title: '5층에서 내려온 학생', role: 'student', gender: 'm', imgBase: 'student_m',
-          look: { style: 'short', gender: 'm', role: 'student', expr: 'shifty' }, trueForm: 'anomaly',
+          id: 'd5_5f_student', name: '남궁혁', title: '5층에서 내려온 학생', role: 'student', gender: 'm', look: { style: "parted", gender: "m", role: "student", expr: "shifty", skin: "#cfd6d2", hair: "#0c0d0e", outfit: "blazer", cloth: "#14181c", tie: "#111827", bg: "#0f1714" }, trueForm: 'anomaly',
           dialogue: ['5층 1반 남궁혁입니다. 오늘 5층 자습실 공기가 너무 답답해서 이제 갑니다.'],
           questions: [{ q: '우리 학교에 5층이 어디 있나?', a: '계단 13번째 칸을 밟고 올라가면 바로 나와요. 모르셨어요?' }],
           checkResult: '⚠ 존재하지 않는 학급(5층 1반). 학적부 말소.',
@@ -610,8 +590,7 @@ window.GAME_DATA = {
           }
         },
         {
-          id: 'd5_zero', name: '백소희', title: '출석번호 0번', role: 'student', gender: 'f', imgBase: 'student_f',
-          look: { style: 'long', gender: 'f', role: 'student', expr: 'sad' }, trueForm: 'wonhon',
+          id: 'd5_zero', name: '백소희', title: '출석번호 0번', role: 'student', gender: 'f', look: { style: "hime", gender: "f", role: "student", expr: "sad", skin: "#cbd5e1", hair: "#090a0c", outfit: "sailor_1993", bg: "#12131c" }, trueForm: 'wonhon',
           dialogue: ['선생님... 출석부 맨 앞장 맨 위 칸 보셨어요? 제 이름이 거기 적혀 있을 텐데.'],
           questions: [{ q: '출석번호가 0번이라고?', a: '1번 앞자리요. 아무도 저를 부르지 않아서 직접 내려왔어요.' }],
           checkResult: '⚠ 출석번호 0번 — 학적부 말소 대상자.',
@@ -628,8 +607,7 @@ window.GAME_DATA = {
           }
         },
         {
-          id: 'd5_minsu', name: '최민수', title: '학생주임 최민수', role: 'staff', gender: 'm', imgBase: 'teacher_m',
-          look: { style: 'short', gender: 'm', role: 'teacher', glasses: true, expr: 'calm' }, trueForm: null,
+          id: 'd5_minsu', name: '최민수', title: '학생주임 최민수', role: 'staff', gender: 'm', look: { style: "parted", gender: "m", role: "teacher", expr: "calm", skin: "#dcb998", hair: "#262524", glasses: true, outfit: "suit", cloth: "#2c3539", tie: "#7f1d1d", bg: "#1a2224" }, trueForm: null,
           dialogue: ['당직 선생님, 오늘 야간 순찰 돌고 퇴근합니다. 수칙 게시판에 이상한 종이 붙어 있으면 떼어버리세요.'],
           questions: [{ q: '5층 전화 받으라는 수칙은 가짠가요?', a: '당연하죠! 우리 학교는 4층이 끝입니다. 누가 장난을 친 건지...' }],
           checkResult: '교직원증 정상 확인 (T-1995-11).',
@@ -641,8 +619,7 @@ window.GAME_DATA = {
           outcomes: { pass: {} }
         },
         {
-          id: 'd5_repeat_permit', name: '강현우', title: '어제 본 듯한 귀가증', role: 'student', gender: 'm', imgBase: 'student_m',
-          look: { style: 'short', gender: 'm', role: 'student', expr: 'shifty' }, trueForm: 'anomaly',
+          id: 'd5_repeat_permit', name: '강현우', title: '어제 본 듯한 귀가증', role: 'student', gender: 'm', look: { style: "short", gender: "m", role: "student", expr: "shifty", skin: "#dfb796", hair: "#151517", outfit: "tracksuit", cloth: "#1b4332", bg: "#15261e" }, trueForm: 'anomaly',
           dialogue: ['선생님, 저 2-3 강현우예요. 오늘도 칠판 지우고 가요.'],
           questions: [{ q: '너 허가증 날짜가 어제 날짜(11월 6일)인데?', a: '어? 방금 담임 선생님이 써주신 건데요?' }],
           checkResult: '⚠ 귀가 허가증 날짜 불일치(2003.11.06). 반복해서 돌아오는 허가증.',
@@ -659,8 +636,7 @@ window.GAME_DATA = {
           }
         },
         {
-          id: 'd5_normal_girl', name: '김지은', title: '1-1 김지은', role: 'student', gender: 'f', imgBase: 'student_f',
-          look: { style: 'ponytail', gender: 'f', role: 'student', expr: 'calm' }, trueForm: null,
+          id: 'd5_normal_girl', name: '김지은', title: '1-1 김지은', role: 'student', gender: 'f', look: { style: "ponytail", gender: "f", role: "student", expr: "calm", skin: "#eccab0", hair: "#2e2018", clip: "#f59e0b", outfit: "vest", cloth: "#334155", bg: "#1b2421" }, trueForm: null,
           dialogue: ['1학년 1반 김지은입니다. 미술실 과제 마무리하느라 늦었어요.'],
           questions: [{ q: '4층 미술실에서 이상한 건 못 봤니?', a: '위쪽 천장에서 물 떨어지는 소리가 나긴 했는데... 비 때문이겠죠?' }],
           checkResult: '교무실 확인: 1-1 김지은 미술실 잔류 허가 확인.',
@@ -672,8 +648,7 @@ window.GAME_DATA = {
           outcomes: { pass: {} }
         },
         {
-          id: 'd5_tomorrow', name: '박성준', title: '내일 날짜의 방문자', role: 'student', gender: 'm', imgBase: 'student_m',
-          look: { style: 'short', gender: 'm', role: 'student', expr: 'sad' }, trueForm: 'anomaly',
+          id: 'd5_tomorrow', name: '박성준', title: '내일 날짜의 방문자', role: 'student', gender: 'm', look: { style: "spiky", gender: "m", role: "student", expr: "sad", skin: "#d9c2ae", hair: "#17171a", outfit: "hoodie", cloth: "#1f2937", bg: "#141b24" }, trueForm: 'anomaly',
           dialogue: ['선생님, 내일 당직일지 벌써 쓰셨어요? 날짜가 11월 8일로 적혀 있던데.'],
           questions: [{ q: '오늘은 11월 7일이다.', a: '그래요? 그럼 제가 하루 먼저 내려온 건가요...' }],
           checkResult: '허가증 날짜 2003.11.08(내일 날짜). 출석부 미기재.',
@@ -725,8 +700,7 @@ window.GAME_DATA = {
       ],
       visitors: [
         {
-          id: 'd6_shadowless', name: '유하람', title: '그림자가 없는 학생', role: 'student', gender: 'm', imgBase: 'student_m',
-          look: { style: 'short', gender: 'm', role: 'student', expr: 'calm' }, trueForm: 'anomaly',
+          id: 'd6_shadowless', name: '유하람', title: '그림자가 없는 학생', role: 'student', gender: 'm', look: { style: "bowl", gender: "m", role: "student", expr: "calm", skin: "#e2e6e3", hair: "#141618", glasses: "round", outfit: "blazer", cloth: "#1e293b", bg: "#111c18" }, trueForm: 'anomaly',
           dialogue: ['선생님, 형광등이 이렇게 밝은데 왜 제 발밑은 아무것도 없을까요?'],
           questions: [{ q: '그림자가 없구나...', a: '괜찮아요. 이제 곧 선생님이 제 그림자가 되어 주실 거니까요.' }],
           checkResult: '⚠ 형광등 아래 그림자 미검출. 감식기 이상 반응.',
@@ -743,8 +717,7 @@ window.GAME_DATA = {
           }
         },
         {
-          id: 'd6_principal', name: '한상훈', title: '교장선생님 한상훈', role: 'staff', gender: 'm', imgBase: 'teacher_m',
-          look: { style: 'short', gender: 'm', role: 'teacher', age: 'old', glasses: true, expr: 'calm' }, trueForm: null,
+          id: 'd6_principal', name: '한상훈', title: '교장선생님 한상훈', role: 'staff', gender: 'm', look: { style: "receding", gender: "m", role: "teacher", age: "old", expr: "tired", skin: "#d9b796", glasses: true, outfit: "suit", cloth: "#1c2026", tie: "#1e3a8a", bg: "#1d1d24" }, trueForm: null,
           dialogue: ['당직 선생님, 고생이 많소. 내가 학교 서류를 조금 정리하느라 늦었네.', '1993년 일은... 학교 명예를 위해 묻어둔 것이니 너무 파헤치지 말게.'],
           questions: [{ q: '1993년 별관 화재 사고 말씀이십니까?', a: '(표정이 굳으며) 그 이야기는 누가 했나? 전임자 오세훈인가? 그저 사고였을 뿐이네.' }],
           checkResult: '교장 신분증 정상 확인 (P-1990-01). 1993년 은폐 정황 포착.',
@@ -756,8 +729,7 @@ window.GAME_DATA = {
           outcomes: { pass: { flags: ['clue_principal'] } }
         },
         {
-          id: 'd6_oh', name: '오세훈', title: '전임 당직자 오세훈', role: 'staff', gender: 'm', imgBase: 'teacher_m',
-          look: { style: 'cap', gender: 'm', role: 'janitor', expr: 'sad' }, trueForm: 'wonhon',
+          id: 'd6_oh', name: '오세훈', title: '전임 당직자 오세훈', role: 'staff', gender: 'm', look: { style: "cap", gender: "m", role: "janitor", expr: "sad", skin: "#cfd6d8", outfit: "janitor", cloth: "#1e293b", scarf: "#334155", bg: "#12191c" }, trueForm: 'wonhon',
           dialogue: ['...후임자 분인가요. 저 오세훈입니다. 10월 28일에 실종됐다는 그 사람 맞아요.', '저 좀 여기서 내보내 주세요. 당직실이 저를 놓아주질 않아요.'],
           questions: [{ q: '졸업앨범 속에도 당신 얼굴이 있던데?', a: '당직을 오래 서면... 어느새 학교의 일부가 되어버립니다. 당신도 조심하세요.' }],
           checkResult: '⚠ 2003.10.28 실종자 오세훈. 사망/실종 기록 일치.',
@@ -774,8 +746,7 @@ window.GAME_DATA = {
           }
         },
         {
-          id: 'd6_bathroom', name: '강민지', title: '화장실 마지막 칸 학생', role: 'student', gender: 'f', imgBase: 'student_f',
-          look: { style: 'bob', gender: 'f', role: 'student', expr: 'shifty' }, trueForm: 'ghost',
+          id: 'd6_bathroom', name: '강민지', title: '화장실 마지막 칸 학생', role: 'student', gender: 'f', look: { style: "twintail", gender: "f", role: "student", expr: "shifty", skin: "#d6dbdf", hair: "#0d0e11", outfit: "blazer", cloth: "#1e242b", bg: "#181622" }, trueForm: 'ghost',
           dialogue: ['선생님, 2층 여자화장실 마지막 칸 문 두드린 거 선생님이세요?'],
           questions: [{ q: '난 당직실에 계속 있었는데?', a: '거짓말... 위에서 누가 계속 저를 내려다봤는걸요.' }],
           checkResult: '출석부 미등재. 2층 화장실 괴담 일치.',
@@ -792,8 +763,7 @@ window.GAME_DATA = {
           }
         },
         {
-          id: 'd6_normal_boy', name: '이태양', title: '2-1 이태양', role: 'student', gender: 'm', imgBase: 'student_m',
-          look: { style: 'short', gender: 'm', role: 'student', expr: 'calm' }, trueForm: null,
+          id: 'd6_normal_boy', name: '이태양', title: '2-1 이태양', role: 'student', gender: 'm', look: { style: "buzz", gender: "m", role: "student", expr: "calm", skin: "#e5c1a1", hair: "#1b1918", outfit: "hoodie", cloth: "#1e3a5f", scarf: "#7f1d1d", bg: "#162026" }, trueForm: null,
           dialogue: ['2학년 1반 이태양입니다. 토요일 보충이라 좀 늦게 끝났어요.'],
           questions: [{ q: '복도에 다른 사람 없었니?', a: '아무도 없었어요. 바람 소리만 엄청 크네요.' }],
           checkResult: '교무실 토요 자율학습 명단 일치.',
@@ -805,8 +775,7 @@ window.GAME_DATA = {
           outcomes: { pass: {} }
         },
         {
-          id: 'd6_not_leaving', name: '박소연', title: '하교하지 않는 학생', role: 'student', gender: 'f', imgBase: 'student_f',
-          look: { style: 'long', gender: 'f', role: 'student', expr: 'sad' }, trueForm: 'wonhon',
+          id: 'd6_not_leaving', name: '박소연', title: '하교하지 않는 학생', role: 'student', gender: 'f', look: { style: "long", gender: "f", role: "student", expr: "sad", skin: "#d3d9de", hair: "#111215", glasses: "round", outfit: "sailor_1993", bg: "#151a24" }, trueForm: 'wonhon',
           dialogue: ['선생님, 내일이면 일요일인데 왜 애들이 다 안 가고 교실에 앉아 있을까요?'],
           questions: [{ q: '교실은 모두 비어 있다.', a: '아니에요. 1993년 학생들은 아직도 야간자율학습 중이에요.' }],
           checkResult: '1993년 학적부 확인. 미귀가 원혼.',
@@ -857,8 +826,7 @@ window.GAME_DATA = {
       ],
       visitors: [
         {
-          id: 'd7_yujin_again', name: '최유진', title: '1-4 전입생 최유진', role: 'student', gender: 'f', imgBase: 'student_f',
-          look: { style: 'ponytail', gender: 'f', role: 'student', expr: 'calm' }, trueForm: null,
+          id: 'd7_yujin_again', name: '최유진', title: '1-4 전입생 최유진', role: 'student', gender: 'f', look: { style: "ponytail", gender: "f", role: "student", expr: "calm", skin: "#edd0b8", hair: "#241c18", outfit: "cardigan", cloth: "#5c4b3b", clip: "#e11d48", bg: "#1c2621" }, trueForm: null,
           dialogue: ['선생님, 일요일인데 보충 프린트 두고 가서 잠깐 들렀다 가요.', '일주일 동안 고생 많으셨어요!'],
           questions: [{ q: '학교 생활은 좀 적응했니?', a: '네! 선생님 덕분에 밤길도 안 무서웠어요.' }],
           checkResult: '정상 학생 (1-4 최유진) 확인.',
@@ -870,8 +838,7 @@ window.GAME_DATA = {
           outcomes: { pass: {} }
         },
         {
-          id: 'd7_eunbi_final', name: '조은비', title: '2-4 조은비 (1993)', role: 'student', gender: 'f', imgBase: 'student_f',
-          look: { style: 'bob', gender: 'f', role: 'student', expr: 'sad' }, trueForm: 'wonhon',
+          id: 'd7_eunbi_final', name: '조은비', title: '2-4 조은비 (1993)', role: 'student', gender: 'f', look: { style: "bob", gender: "f", role: "student", expr: "sad", skin: "#dcdad5", hair: "#1c1817", outfit: "sailor_1993", mole: true, bg: "#211d1a" }, trueForm: 'wonhon',
           dialogue: ['선생님, 이제 저희 진실을 다 아셨죠? 교장 선생님이 문을 잠갔던 그날 밤을요...', '이제 정말 집으로 돌아가도 될까요?'],
           questions: [{ q: '원한이 아니라 집이 그리운 거구나.', a: '네. 엄마가 아직도 대문 앞에서 기다리고 계실 거예요.' }],
           checkResult: '1993년 실종자. 수칙상 보류 대상이나, 진실 규명 시 해방 가능.',
@@ -888,8 +855,7 @@ window.GAME_DATA = {
           }
         },
         {
-          id: 'd7_jinwoo_final', name: '서진우', title: '1-2 서진우 (1993)', role: 'student', gender: 'm', imgBase: 'student_m',
-          look: { style: 'short', gender: 'm', role: 'student', expr: 'sad' }, trueForm: 'wonhon',
+          id: 'd7_jinwoo_final', name: '서진우', title: '1-2 서진우 (1993)', role: 'student', gender: 'm', look: { style: "bowl", gender: "m", role: "student", expr: "sad", skin: "#d6d7d4", hair: "#161618", outfit: "blazer", cloth: "#23272e", bandaid: true, bg: "#1d1c22" }, trueForm: 'wonhon',
           dialogue: ['저도 은비 누나랑 같이 가도 되나요? 별관 자물쇠가 방금 풀렸어요.'],
           questions: [{ q: '다른 친구들은?', a: '채원이 누나만 남았어요. 다 같이 가게 해주세요.' }],
           checkResult: '1993년 실종자 서진우.',
@@ -904,8 +870,7 @@ window.GAME_DATA = {
           }
         },
         {
-          id: 'd7_chaewon_final', name: '임채원', title: '3-5 임채원 (1993)', role: 'student', gender: 'f', imgBase: 'student_f',
-          look: { style: 'long', gender: 'f', role: 'student', expr: 'calm' }, trueForm: 'wonhon',
+          id: 'd7_chaewon_final', name: '임채원', title: '3-5 임채원 (1993)', role: 'student', gender: 'f', look: { style: "wavy", gender: "f", role: "student", expr: "calm", skin: "#d5d9dc", hair: "#121316", outfit: "sailor_1993", bg: "#1a1b24" }, trueForm: 'wonhon',
           dialogue: ['음악실 피아노 뚜껑을 닫고 왔어요. 10년 동안 기다린 마지막 하교입니다.'],
           questions: [{ q: '진실은 꼭 세상에 알리겠다.', a: '그 말만으로도 충분해요, 선생님.' }],
           checkResult: '1993년 사망자 임채원. 마지막 원혼.',
@@ -920,8 +885,7 @@ window.GAME_DATA = {
           }
         },
         {
-          id: 'd7_fake_self', name: '당직자?', title: '낯익은 얼굴의 방문객', role: 'staff', gender: 'm', imgBase: 'teacher_m',
-          look: { style: 'cap', gender: 'm', role: 'janitor', expr: 'shifty' }, trueForm: 'anomaly',
+          id: 'd7_fake_self', name: '당직자?', title: '낯익은 얼굴의 방문객', role: 'staff', gender: 'm', look: { style: "parted", gender: "m", role: "janitor", expr: "shifty", skin: "#c8d0cc", hair: "#111312", outfit: "coat", cloth: "#1f2937", bg: "#0d1412" }, trueForm: 'anomaly',
           dialogue: ['교대 시간입니다. 이제 제가 당직실에 들어갈 테니 당신은 그만 나오시죠?'],
           questions: [{ q: '당신은 누구지?', a: '내일 아침부터 이 학교의 새로운 당직자입니다. 아니면... 당신이 남으시겠습니까?' }],
           checkResult: '⚠ 신분증 없음. 정체불명의 당직실 침입자.',
