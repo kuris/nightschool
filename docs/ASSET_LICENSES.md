@@ -42,9 +42,10 @@
 
 > 참고: 모든 42명 방문객 및 12채널 CCTV가 전용 실사 이미지를 사용하며, `js/portraits.js`의 SVG 렌더러 및 `js/cctv.js`의 SVG 뷰어는 이미지 로드 실패 시 폴백으로 유지됩니다.
 
-## 2. 절차적 그래픽 및 오디오
+## 2. 절차적 그래픽 및 오디오 · AI 생성 BGM
+- `assets/audio/bgm_title.mp3`, `bgm_night.mp3`, `bgm_ending.mp3`: YuE Studio (`YuE2-3B`)로 생성한 가야금·거문고 기반 전위 국악 공포 BGM 3종
 - `js/portraits.js`: 자체 제작 SVG 벡터 초상화 렌더러 (MIT/자체 창작)
-- `js/audio.js`: 외부 음원 파일 없이 Web Audio API로 실시간 합성하는 절차적 사운드 엔진 (자체 창작)
+- `js/audio.js`: 외부 효과음 의존성 없이 Web Audio API로 실시간 합성하는 절차적 사운드 엔진 + BGM 크로스페이드 컨트롤러 (자체 창작)
 
 ## 3. 웹 폰트
 - Google Fonts (`Noto Sans KR`, `Noto Serif KR`, `Gowun Batang`, `IBM Plex Mono`) — SIL Open Font License (OFL)

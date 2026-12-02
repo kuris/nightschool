@@ -211,6 +211,7 @@
 
     if (!Sound.ambientOn) Sound.setAmbient(false);
     Sound.startAmbient(d.id);
+    Sound.playBGM('bgm_night');
 
     $('#tb-day').textContent = `DAY ${d.id}`;
     $('#tb-date').textContent = d.subtitle;
@@ -845,6 +846,7 @@
       <div>📹 이상현상 해결: <b>${S.stats.anomaliesFound}건</b> · 미해결: <b>${S.stats.anomaliesMissed}건</b></div>
       <div>📓 학교 괴담 도감: <b>${Store.getLore().length} / ${D.lore.length}</b> · 수집 엔딩: <b>${Store.getEndings().length} / ${D.endings.length}</b></div>`;
     Sound.endingTheme(e.tone);
+    Sound.playBGM('bgm_ending');
   }
 
   function shareText(isSettle = false) {
@@ -1033,7 +1035,10 @@
 
     const unlockAudio = () => {
       Sound.resume();
-      if ($('#screen-title').classList.contains('active') && Sound.ambientOn && !Sound.muted) Sound.startAmbient(1);
+      if ($('#screen-title').classList.contains('active')) {
+        if (Sound.ambientOn && !Sound.muted) Sound.startAmbient(1);
+        Sound.playBGM('bgm_title');
+      }
       document.removeEventListener('pointerdown', unlockAudio);
       document.removeEventListener('keydown', unlockAudio);
     };
@@ -1069,7 +1074,7 @@
     $('#btn-share').addEventListener('click', () => share(false));
     $('#btn-ending-codex').addEventListener('click', openCodex);
     $('#btn-restart').addEventListener('click', newGame);
-    $('#btn-to-title').addEventListener('click', () => { Sound.click(); refreshTitle(); show('screen-title'); });
+    $('#btn-to-title').addEventListener('click', () => { Sound.click(); refreshTitle(); show('screen-title'); Sound.playBGM('bgm_title'); });
     $('#modal-close').addEventListener('click', closeModal);
     $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
 
@@ -1082,8 +1087,9 @@
     bindLens();
     window.addEventListener('resize', () => Object.values(docs).forEach(n => setPos(n, n.offsetLeft, n.offsetTop)));
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden) Sound.stopAmbient();
-      else if ($('#screen-game').classList.contains('active')) Sound.startAmbient(day().id);
+      if (document.hidden) { Sound.stopAmbient(); Sound.stopBGM(); }
+      else if ($('#screen-game').classList.contains('active')) { Sound.startAmbient(day().id); Sound.playBGM('bgm_night'); }
+      else if ($('#screen-title').classList.contains('active')) { Sound.playBGM('bgm_title'); }
     });
   }
 
