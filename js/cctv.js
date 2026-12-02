@@ -375,7 +375,7 @@ window.CCTV = (() => {
 
   function openMapModal() {
     if (!window.openGameModal) return;
-    window.openGameModal(`<h2>🗺 세화고등학교 야간 배치도 (2003)</h2>
+    window.openGameModal(`<h2>🗺 은목고등학교 야간 배치도 (2003)</h2>
       <p style="font-size:.85rem;opacity:.75">본교 본관은 <b>지상 4층, 지하 1층</b> 구조입니다. 5층은 존재하지 않습니다.</p>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:.84rem;background:rgba(0,0,0,.06);padding:12px;border-radius:4px;">
         <div><b>4층</b>: CAM 05 (4층 복도) · 미술실</div>

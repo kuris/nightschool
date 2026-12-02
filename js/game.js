@@ -190,7 +190,7 @@
     }
     $('#intro-hanja').textContent = d.hanja;
     $('#intro-title').textContent = d.title;
-    $('#intro-sub').textContent = `${d.subtitle} · 세화고등학교`;
+    $('#intro-sub').textContent = `${d.subtitle} · 은목고등학교`;
     $('#intro-story').innerHTML = d.intro.map(p => `<p>${p}</p>`).join('');
     $('#intro-events').innerHTML = '';
     $('#intro-bang').innerHTML = `<h3>당직 수칙 <small>${d.date}</small></h3>${Rules.listHTML(d, false)}`;
@@ -408,7 +408,7 @@
   async function makeStudentId(v) {
     const sid = v.studentId;
     const photo = await portraitHTML(v, null);
-    return `<div class="id-header"><span>세화고등학교 ${v.role === 'staff' ? '신분증' : '학생증'}</span><small>${sid.issued}</small></div>
+    return `<div class="id-header"><span>은목고등학교 ${v.role === 'staff' ? '신분증' : '학생증'}</span><small>${sid.issued}</small></div>
       <div class="id-body">
         <div class="id-photo">${photo.html}</div>
         <div class="id-fields">
@@ -423,7 +423,7 @@
   function makePermit(p) {
     return `<div class="doc-title">야간 귀가 허가증</div><div class="doc-sub">NIGHT EXIT PERMIT · 당직실 제출</div>
       ${field('성명', p.name)}${field('소속', p.cls)}${field('사유', p.reason)}${field('확인 시각', p.time)}
-      <div class="seal-row"><span>세화고 당직실</span>${sealHTML(p.seal)}</div>`;
+      <div class="seal-row"><span>은목고 당직실</span>${sealHTML(p.seal)}</div>`;
   }
 
   function makeRegistry() {
@@ -969,7 +969,7 @@
   function openHelp() {
     Sound.resume(); Sound.paper();
     openModal(`<h2>📋 야간 당직 수칙 및 매뉴얼</h2>
-      <p>2003년 11월, 당신은 세화고등학교의 야간 당직자입니다. 7일 밤 동안 학생·교직원의 귀가를 판별하고 교내 이상현상을 감시하십시오.</p>
+      <p>2003년 11월, 당신은 은목고등학교의 야간 당직자입니다. 7일 밤 동안 학생·교직원의 귀가를 판별하고 교내 이상현상을 감시하십시오.</p>
       <h3>1. 서류 대조 및 판별</h3>
       <ul><li><b>학생증</b>, <b>귀가 허가증</b>, <b>출석부/실종자 기록</b>을 끌어 나란히 놓고 대조하세요.</li>
       <li><b>귀가 허용(許)</b> / <b>신원 재확인(査)</b> / <b>귀가 보류(留)</b> 버튼을 사용하세요.</li></ul>

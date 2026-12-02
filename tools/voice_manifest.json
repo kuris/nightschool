@@ -41,13 +41,13 @@
     }
   },
   "clips": [
-    { "id": "intro_narration", "voice": "narrator_m", "fx": "clean", "out": "assets/audio/voice/intro/intro_narration.mp3", "text": "2003년 11월. 오늘부터 당신은 세화고등학교의 야간 당직자입니다. 모든 학생이 집으로 돌아간 것은 아닙니다." },
+    { "id": "intro_narration", "voice": "narrator_m", "fx": "clean", "out": "assets/audio/voice/intro/intro_narration.mp3", "text": "2003년 11월. 오늘부터 당신은 은목고등학교의 야간 당직자입니다. 모든 학생이 집으로 돌아간 것은 아닙니다." },
     { "id": "pa_d1_1", "voice": "pa_f", "fx": "pa", "out": "assets/audio/voice/broadcast/pa_d1_1.mp3", "text": "22시 정각입니다. 야간자율학습이 종료되었으니 학생들은 모두 귀가하시기 바랍니다." },
     { "id": "pa_d2_1", "voice": "pa_f", "fx": "pa_eerie", "out": "assets/audio/voice/broadcast/pa_d2_1.mp3", "text": "2층 음악실에 남은 학생은... 피아노 덮개를 닫고... 즉시 내려오시기 바랍니다." },
     { "id": "pa_d4_1", "voice": "pa_f", "fx": "pa_eerie", "out": "assets/audio/voice/broadcast/pa_d4_1.mp3", "text": "1993년 11월... 1학년 2반 서진우, 2학년 4반 조은비 학생은 즉시 교무실로..." },
     { "id": "pa_d5_1", "voice": "pa_f", "fx": "pa_eerie", "out": "assets/audio/voice/broadcast/pa_d5_1.mp3", "text": "5층 1반 학생들은 모두 1층 당직실 앞으로 모이시기 바랍니다." },
     { "id": "pa_d6_1", "voice": "pa_f", "fx": "pa_eerie", "out": "assets/audio/voice/broadcast/pa_d6_1.mp3", "text": "조은비... 서진우... 임채원... 지금부터 출석을 확인하겠습니다. 대답하세요." },
-    { "id": "pa_d7_final", "voice": "pa_f", "fx": "pa", "out": "assets/audio/voice/broadcast/pa_d7_final.mp3", "text": "세화고등학교 전교생에게 알립니다. 야간자율학습이 모두 종료되었습니다. 이제 집으로 돌아가십시오." },
+    { "id": "pa_d7_final", "voice": "pa_f", "fx": "pa", "out": "assets/audio/voice/broadcast/pa_d7_final.mp3", "text": "은목고등학교 전교생에게 알립니다. 야간자율학습이 모두 종료되었습니다. 이제 집으로 돌아가십시오." },
     { "id": "call_d1_1", "voice": "teacher_m", "fx": "phone", "out": "assets/audio/voice/phone/call_d1_1.mp3", "text": "당직 선생님, 오늘 1학년 4반 전입생 최유진 학생이 조금 늦게 내려갈 겁니다. 통과시켜 주세요." },
     { "id": "call_d2_1", "voice": "parent_f", "fx": "phone", "out": "assets/audio/voice/phone/call_d2_1.mp3", "text": "여보세요, 당직실이죠? 우리 하은이가 아직 집에 안 와서요. 야자 끝나고 바로 출발했나요?" },
     { "id": "call_d3_1", "voice": "principal_m", "fx": "phone", "out": "assets/audio/voice/phone/call_d3_1.mp3", "text": "당직자, 오늘 체육관 문 잠갔나? 확인만 하고 절대 안으로 들어가지는 마." },
