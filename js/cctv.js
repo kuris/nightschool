@@ -5,16 +5,16 @@ window.CCTV = (() => {
   const CHANNELS = [
     { id: 'cam01', code: 'CAM 01', name: '학교 정문', img: 'assets/img/cctv/gate.jpg' },
     { id: 'cam02', code: 'CAM 02', name: '1층 복도', img: 'assets/img/cctv/corridor.jpg' },
-    { id: 'cam03', code: 'CAM 03', name: '2층 복도', img: 'assets/img/cctv/corridor.jpg' },
-    { id: 'cam04', code: 'CAM 04', name: '3층 복도', img: 'assets/img/cctv/corridor.jpg' },
-    { id: 'cam05', code: 'CAM 05', name: '4층 복도', img: 'assets/img/cctv/corridor.jpg' },
+    { id: 'cam03', code: 'CAM 03', name: '2층 복도', img: 'assets/img/cctv/corridor_2f.jpg' },
+    { id: 'cam04', code: 'CAM 04', name: '3층 복도', img: 'assets/img/cctv/corridor_3f.jpg' },
+    { id: 'cam05', code: 'CAM 05', name: '4층 복도', img: 'assets/img/cctv/corridor_4f.jpg' },
     { id: 'cam06', code: 'CAM 06', name: '음악실', img: 'assets/img/cctv/music.jpg' },
     { id: 'cam07', code: 'CAM 07', name: '과학실', img: 'assets/img/cctv/science.jpg' },
     { id: 'cam08', code: 'CAM 08', name: '체육관', img: 'assets/img/cctv/gym.jpg' },
-    { id: 'cam09', code: 'CAM 09', name: '운동장', img: null },
+    { id: 'cam09', code: 'CAM 09', name: '운동장', img: 'assets/img/cctv/playground.jpg' },
     { id: 'cam10', code: 'CAM 10', name: '계단', img: 'assets/img/cctv/stairs.jpg' },
-    { id: 'cam11', code: 'CAM 11', name: '지하 창고', img: null },
-    { id: 'cam12', code: 'CAM 12', name: '후문', img: 'assets/img/cctv/gate.jpg' }
+    { id: 'cam11', code: 'CAM 11', name: '지하 창고', img: 'assets/img/cctv/basement.jpg' },
+    { id: 'cam12', code: 'CAM 12', name: '후문', img: 'assets/img/cctv/backgate.jpg' }
   ];
 
   let currentCam = 'cam01';
