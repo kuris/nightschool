@@ -124,11 +124,36 @@ window.CCTV = (() => {
   function anomalyOverlayHTML(anom) {
     if (!anom) return '';
     if (anom.visual === 'figure') {
-      return `<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;">
-        <svg viewBox="0 0 200 120" style="width:48%;height:78%;opacity:.88">
-          <ellipse cx="100" cy="34" rx="11" ry="13" fill="#030504"/>
-          <path d="M84 50 Q100 44 116 50 L122 115 L78 115 Z" fill="#030504"/>
-          <circle cx="96" cy="32" r="1.4" fill="#d1fae5"/><circle cx="104" cy="32" r="1.4" fill="#d1fae5"/>
+      return `<div class="cctv-ghost-wrap">
+        <svg class="cctv-ghost-svg" viewBox="0 0 240 220" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <filter id="ghostBlur" x="-20%" y="-20%" width="140%" height="140%">
+              <feGaussianBlur stdDeviation="1.6"/>
+            </filter>
+            <linearGradient id="ghostFade" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#050806" stop-opacity="0.92"/>
+              <stop offset="68%" stop-color="#060a08" stop-opacity="0.78"/>
+              <stop offset="100%" stop-color="#060a08" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <!-- 바닥 그림자 -->
+          <ellipse cx="120" cy="204" rx="44" ry="8" fill="#020403" opacity="0.55" filter="url(#ghostBlur)"/>
+          <!-- 비틀린 고개 · 긴 머리카락 · 구부정한 교복 실루엣 -->
+          <g filter="url(#ghostBlur)">
+            <path d="M104 42 C96 48 92 66 95 86 L99 88 C99 74 102 62 108 56 Z" fill="url(#ghostFade)"/>
+            <path d="M134 40 C143 48 147 68 143 92 L138 92 C140 74 137 60 130 54 Z" fill="url(#ghostFade)"/>
+            <!-- 머리 (약간 왼쪽으로 꺾인 각도) -->
+            <ellipse cx="118" cy="48" rx="14" ry="17" transform="rotate(-11 118 48)" fill="#050807"/>
+            <!-- 흐트러진 앞머리/머리카락 가닥 -->
+            <path d="M104 46 Q102 68 97 96 M110 38 Q106 62 103 88 M128 38 Q134 64 139 94 M133 48 Q138 72 142 102" stroke="#040705" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+            <!-- 목 & 구부정한 어깨 · 축 늘어진 팔 · 치마/외투 밑단 -->
+            <path d="M112 63 L124 63 L127 74 L145 84 C153 96 154 132 150 158 L143 156 C144 134 143 112 138 98 L139 148 L145 202 L93 202 L99 148 L100 98 C94 114 93 136 94 158 L87 159 C84 132 86 96 94 84 L110 74 Z" fill="url(#ghostFade)"/>
+          </g>
+          <!-- 어둠 속 희미한 안광 -->
+          <g opacity="0.48" filter="url(#ghostBlur)">
+            <ellipse cx="112" cy="47" rx="1.5" ry="1.0" fill="#bbf7d0"/>
+            <ellipse cx="122" cy="45" rx="1.5" ry="1.0" fill="#bbf7d0"/>
+          </g>
         </svg>
       </div>`;
     }
