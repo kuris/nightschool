@@ -537,6 +537,35 @@ b { font-weight: 700; }
   96% { opacity: .88; transform: translate(2px, -1px); }
   98% { opacity: .35; transform: translate(-1px, 0); }
 }
+.cctv-dutyroom-wrap { position: absolute; inset: 0; overflow: hidden; }
+.cctv-dutyroom-img {
+  width: 100%; height: 100%; object-fit: cover;
+  filter: grayscale(0.85) sepia(0.4) hue-rotate(-30deg) contrast(1.4) brightness(0.75);
+  animation: cctvGhostFlicker 2.8s steps(2, end) infinite;
+}
+.cctv-dutyroom-tint {
+  position: absolute; inset: 0;
+  background: radial-gradient(circle, rgba(184,41,47,.18), rgba(0,0,0,.72));
+}
+.cctv-dutyroom-hud {
+  position: absolute; inset: 0; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; text-align: center;
+  color: #fca5a5; font-family: var(--f-mono); font-size: 13px;
+  text-shadow: 0 2px 6px #000;
+}
+.cctv-stairs-wrap { position: absolute; inset: 0; pointer-events: none; }
+.cctv-stairs-tear {
+  position: absolute; left: 0; right: 0; top: 44%; height: 14%;
+  background: linear-gradient(180deg, transparent, rgba(239,68,68,.18), rgba(0,0,0,.55), transparent);
+  backdrop-filter: blur(2px);
+  animation: cctvGhostFlicker 2.4s steps(2, end) infinite;
+}
+.cctv-stairs-badge {
+  position: absolute; bottom: 16%; left: 50%; transform: translateX(-50%);
+  background: rgba(127,29,29,.88); color: #fecaca; padding: 3px 10px;
+  font-family: var(--f-mono); font-size: 11px; border: 1px solid #f87171;
+  box-shadow: 0 2px 8px rgba(0,0,0,.7);
+}
 .cctv-hud {
   position: absolute; inset: 0; z-index: 5; pointer-events: none;
   display: flex; flex-direction: column; justify-content: space-between;

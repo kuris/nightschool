@@ -158,13 +158,20 @@ window.CCTV = (() => {
       </div>`;
     }
     if (anom.visual === 'dutyroom') {
-      return `<div style="position:absolute;inset:0;background:radial-gradient(circle, rgba(184,41,47,.25), rgba(0,0,0,.78));display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fca5a5;font-family:monospace;font-size:13px;">
-        <div>[경고] 당직실 내부가 비춰지고 있습니다</div>
-        <div style="font-size:11px;opacity:.8;margin-top:4px">즉시 모니터 전원을 끄십시오</div>
+      return `<div class="cctv-dutyroom-wrap">
+        <img class="cctv-dutyroom-img" src="assets/img/backgrounds/title.jpg" alt="">
+        <div class="cctv-dutyroom-tint"></div>
+        <div class="cctv-dutyroom-hud">
+          <div>[경고] 당직실 내부가 비춰지고 있습니다</div>
+          <div style="font-size:11px;opacity:.82;margin-top:4px">즉시 모니터 전원을 끄십시오</div>
+        </div>
       </div>`;
     }
     if (anom.visual === 'stairs') {
-      return `<div style="position:absolute;bottom:18%;left:50%;transform:translateX(-50%);background:rgba(153,27,27,.8);color:#fff;padding:3px 9px;font-family:monospace;font-size:11px;border:1px solid #f87171;">계단 수 불일치: 13단 감지</div>`;
+      return `<div class="cctv-stairs-wrap">
+        <div class="cctv-stairs-tear"></div>
+        <div class="cctv-stairs-badge">계단 수 불일치: 13단 감지</div>
+      </div>`;
     }
     return `<div style="position:absolute;inset:0;background:radial-gradient(circle, rgba(74,222,128,.14), transparent 70%);"></div>`;
   }
