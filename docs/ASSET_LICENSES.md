@@ -44,6 +44,7 @@
 
 ## 2. 절차적 그래픽 및 오디오 · AI 생성 BGM
 - `assets/audio/bgm_title.mp3`, `bgm_night.mp3`, `bgm_ending.mp3`: YuE Studio (`YuE2-3B`)로 생성한 가야금·거문고 기반 전위 국악 공포 BGM 3종
+- `assets/audio/voice/**/*.mp3` (22종): `mlx-community/Qwen3-TTS-12Hz-1.7B-VoiceDesign-4bit` (Apache 2.0, Voice Design 방식 — 실존 인물 음성 복제 없음)로 생성한 선택적 한국어 공포 음성 클립
 - `js/portraits.js`: 자체 제작 SVG 벡터 초상화 렌더러 (MIT/자체 창작)
 - `js/audio.js`: 외부 효과음 의존성 없이 Web Audio API로 실시간 합성하는 절차적 사운드 엔진 + BGM 크로스페이드 컨트롤러 (자체 창작)
 

@@ -15,6 +15,10 @@ window.Store = (() => {
       muted: false,
       ambient: true,
       volume: 0.85,
+      bgmVolume: 0.85,
+      sfxVolume: 0.85,
+      voiceEnabled: true,
+      voiceVolume: 0.9,
       noFlicker: false,
       noShake: false,
       largeText: false

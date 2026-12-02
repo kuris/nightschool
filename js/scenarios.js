@@ -104,10 +104,10 @@ window.GAME_DATA = {
         { id: 'anom_d1_gate', cam: 'cam01', title: '정문 앞 서성이는 그림자', hint: '정문 카메라에 교복 차림 그림자 포착', visual: 'figure', lore: 'lore_19', counter: 'record' }
       ],
       phoneEvents: [
-        { id: 'call_d1_1', atVisitor: 2, caller: '2-3 담임 이철수 (내선 201)', text: '당직 선생님, 오늘 1-4 전입생 최유진 학생이 야자 마치고 조금 늦게 내려갈 겁니다. 오늘 등록됐으니 통과시켜 주세요.', lore: null }
+        { id: 'call_d1_1', voice: 'phone/call_d1_1.mp3', atVisitor: 2, caller: '2-3 담임 이철수 (내선 201)', text: '당직 선생님, 오늘 1-4 전입생 최유진 학생이 야자 마치고 조금 늦게 내려갈 겁니다. 오늘 등록됐으니 통과시켜 주세요.', lore: null }
       ],
       paEvents: [
-        { id: 'pa_d1_1', atVisitor: 0, title: '교내 정규 방송', text: '22시 정각입니다. 야간자율학습이 종료되었으니 학생들은 모두 귀가하시기 바랍니다.', anomalous: false }
+        { id: 'pa_d1_1', voice: 'broadcast/pa_d1_1.mp3', atVisitor: 0, title: '교내 정규 방송', text: '22시 정각입니다. 야간자율학습이 종료되었으니 학생들은 모두 귀가하시기 바랍니다.', anomalous: false }
       ],
       visitors: [
         {
@@ -187,7 +187,7 @@ window.GAME_DATA = {
           outcomes: { pass: {} }
         },
         {
-          id: 'd1_last', name: '김민준?', title: '마지막 하교생', role: 'student', gender: 'm', imgBase: 'student_m',
+          id: 'd1_last', voice: 'characters/char_d1_last.mp3', name: '김민준?', title: '마지막 하교생', role: 'student', gender: 'm', imgBase: 'student_m',
           look: { style: 'short', gender: 'm', role: 'student', expr: 'sad' }, trueForm: 'anomaly',
           dialogue: ['선생님... 저 2학년 3반 김민준인데요. 집으로 가보겠습니다.', '아까 가방을 놓고 와서 다시 들렀어요.'],
           questions: [
@@ -234,11 +234,11 @@ window.GAME_DATA = {
         { id: 'anom_d2_music', cam: 'cam06', title: '아무도 없는 음악실의 피아노', hint: 'CAM 06 음악실 피아노 앞 인영 감지', visual: 'figure', lore: 'lore_02', counter: 'record' }
       ],
       phoneEvents: [
-        { id: 'call_d2_1', atVisitor: 1, caller: '학부모 (송하은 모)', text: '여보세요, 당직실이죠? 우리 하은이가 아직 집에 안 와서요. 야자 끝나고 바로 출발했나요?', lore: null },
+        { id: 'call_d2_1', voice: 'phone/call_d2_1.mp3', atVisitor: 1, caller: '학부모 (송하은 모)', text: '여보세요, 당직실이죠? 우리 하은이가 아직 집에 안 와서요. 야자 끝나고 바로 출발했나요?', lore: null },
         { id: 'call_d2_2', atVisitor: 4, caller: '발신번호 표시제한 (무음)', text: '... (수화기 너머로 피아노 건반 하나가 쿵, 울리고 끊긴다.)', eerie: true, lore: 'lore_02' }
       ],
       paEvents: [
-        { id: 'pa_d2_1', atVisitor: 3, title: '교내 방송 (잡음)', text: '치직... 2층 음악실에 남은 학생은... 피아노 덮개를 닫고... 치직...', anomalous: true, lore: 'lore_25' }
+        { id: 'pa_d2_1', voice: 'broadcast/pa_d2_1.mp3', atVisitor: 3, title: '교내 방송 (잡음)', text: '치직... 2층 음악실에 남은 학생은... 피아노 덮개를 닫고... 치직...', anomalous: true, lore: 'lore_25' }
       ],
       visitors: [
         {
@@ -309,7 +309,7 @@ window.GAME_DATA = {
           }
         },
         {
-          id: 'd2_piano_ghost', name: '임채원', title: '젖은 교복의 학생', role: 'student', gender: 'f', imgBase: 'chaewon_1993', look: { style: "wavy", gender: "f", role: "student", expr: "sad", skin: "#d5d9dc", hair: "#121316", outfit: "sailor_1993", bg: "#1a1b24" }, trueForm: 'wonhon',
+          id: 'd2_piano_ghost', voice: 'characters/char_d2_piano.mp3', name: '임채원', title: '젖은 교복의 학생', role: 'student', gender: 'f', imgBase: 'chaewon_1993', look: { style: "wavy", gender: "f", role: "student", expr: "sad", skin: "#d5d9dc", hair: "#121316", outfit: "sailor_1993", bg: "#1a1b24" }, trueForm: 'wonhon',
           dialogue: ['자정이 지났네요... 음악실 피아노 소리가 멈추질 않아요.', '선생님, 제 악보 좀 대신 찾아주실래요?'],
           questions: [{ q: '몇 학년 몇 반이니?', a: '3학년 5반... 1993년에 졸업했어야 했는데.' }],
           checkResult: '1993년 학생증 소지. 2003년 출석부 미등재.',
@@ -353,7 +353,7 @@ window.GAME_DATA = {
         { id: 'anom_d3_statue', cam: 'cam09', title: '움직이는 이순신 장군 동상', hint: 'CAM 09 운동장 동상 방향 변화', visual: 'figure', lore: 'lore_03', counter: 'record' }
       ],
       phoneEvents: [
-        { id: 'call_d3_1', atVisitor: 2, caller: '교장실 (내선 101)', text: '당직자, 오늘 체육관 문 잠갔나? 밤에 농구공 튀기는 소리가 들린다는 민원이 있던데. 확인만 하고 들어가지는 마.', lore: 'lore_21' }
+        { id: 'call_d3_1', voice: 'phone/call_d3_1.mp3', atVisitor: 2, caller: '교장실 (내선 101)', text: '당직자, 오늘 체육관 문 잠갔나? 밤에 농구공 튀기는 소리가 들린다는 민원이 있던데. 확인만 하고 들어가지는 마.', lore: 'lore_21' }
       ],
       paEvents: [
         { id: 'pa_d3_1', atVisitor: 4, title: '새벽 2시 13분 수업 종 (비정상)', text: '(땡그랑— 땡그랑— 수업 시작 종소리가 교내에 울려 퍼진다.)', anomalous: true, bell: true, lore: 'lore_14' }
@@ -384,7 +384,7 @@ window.GAME_DATA = {
           outcomes: { pass: {} }
         },
         {
-          id: 'd3_eunbi', name: '조은비', title: '1993년 졸업앨범의 학생', role: 'student', gender: 'f', imgBase: 'eunbi_1993', look: { style: "bob", gender: "f", role: "student", expr: "sad", skin: "#dcdad5", hair: "#1c1817", outfit: "sailor_1993", mole: true, bg: "#211d1a" }, trueForm: 'wonhon',
+          id: 'd3_eunbi', voice: 'characters/char_d3_eunbi.mp3', name: '조은비', title: '1993년 졸업앨범의 학생', role: 'student', gender: 'f', imgBase: 'eunbi_1993', look: { style: "bob", gender: "f", role: "student", expr: "sad", skin: "#dcdad5", hair: "#1c1817", outfit: "sailor_1993", mole: true, bg: "#211d1a" }, trueForm: 'wonhon',
           dialogue: ['선생님... 오늘 집으로 가는 버스가 아직 있나요?', '제 친구들이 다 2층에서 기다리고 있는데 저만 먼저 가도 될까요?'],
           questions: [{ q: '학번이 1993으로 시작하는데?', a: '어? 올해가 1993년 아니에요? 11월 5일...' }],
           checkResult: '⚠ 실종자 기록 일치: 1993년 2학년 4반 조은비 (미귀가 실종자).',
@@ -474,10 +474,10 @@ window.GAME_DATA = {
         { id: 'anom_d4_field', cam: 'cam09', title: '운동장을 계속 도는 학생', hint: 'CAM 09 운동장 트랙 인영 포착', visual: 'figure', lore: 'lore_09', counter: 'record' }
       ],
       phoneEvents: [
-        { id: 'call_d4_1', atVisitor: 3, caller: '1993년 교무실 (내선 ???)', text: '여보세요? 거기 당직실이죠? 1993년 11월 당직자 박성호 씨 계신가요? 별관 보일러실 연기가 심해서요...', eerie: true, lore: 'lore_20' }
+        { id: 'call_d4_1', voice: 'phone/call_d4_1.mp3', atVisitor: 3, caller: '1993년 교무실 (내선 ???)', text: '여보세요? 거기 당직실이죠? 1993년 11월 당직자 박성호 씨 계신가요? 별관 보일러실 연기가 심해서요...', eerie: true, lore: 'lore_20' }
       ],
       paEvents: [
-        { id: 'pa_d4_1', atVisitor: 2, title: '오래된 방송 녹음', text: '1993년 11월... 1학년 2반 서진우, 2학년 4반 조은비 학생은 즉시 교무실로...', anomalous: true, lore: 'lore_07' }
+        { id: 'pa_d4_1', voice: 'broadcast/pa_d4_1.mp3', atVisitor: 2, title: '오래된 방송 녹음', text: '1993년 11월... 1학년 2반 서진우, 2학년 4반 조은비 학생은 즉시 교무실로...', anomalous: true, lore: 'lore_07' }
       ],
       visitors: [
         {
@@ -596,10 +596,10 @@ window.GAME_DATA = {
         { id: 'anom_d5_self', cam: 'cam02', title: '당직실 내부를 비추는 CCTV', hint: '⚠ 당직실 내부가 화면에 비춰짐!', overrideLabel: 'CAM 00 : 당직실 내부', visual: 'dutyroom', lore: 'lore_20', counter: 'poweroff' }
       ],
       phoneEvents: [
-        { id: 'call_d5_5f', atVisitor: 2, caller: '5층 1반 (내선 501)', text: '당직 선생님... 여기는 5층인데 문이 안 열려요. 지금 당장 올라와 주실래요?', eerie: true, lore: 'lore_06', trapAnswer: true }
+        { id: 'call_d5_5f', voice: 'phone/call_d5_5f.mp3', atVisitor: 2, caller: '5층 1반 (내선 501)', text: '당직 선생님... 여기는 5층인데 문이 안 열려요. 지금 당장 올라와 주실래요?', eerie: true, lore: 'lore_06', trapAnswer: true }
       ],
       paEvents: [
-        { id: 'pa_d5_1', atVisitor: 4, title: '교내 방송 (정체불명)', text: '5층 1반 학생들은 모두 1층 당직실 앞으로 모이시기 바랍니다.', anomalous: true, lore: 'lore_25' }
+        { id: 'pa_d5_1', voice: 'broadcast/pa_d5_1.mp3', atVisitor: 4, title: '교내 방송 (정체불명)', text: '5층 1반 학생들은 모두 1층 당직실 앞으로 모이시기 바랍니다.', anomalous: true, lore: 'lore_25' }
       ],
       visitors: [
         {
@@ -620,7 +620,7 @@ window.GAME_DATA = {
           }
         },
         {
-          id: 'd5_zero', name: '백소희', title: '출석번호 0번', role: 'student', gender: 'f', imgBase: 'sohee_1993', look: { style: "hime", gender: "f", role: "student", expr: "sad", skin: "#cbd5e1", hair: "#090a0c", outfit: "sailor_1993", bg: "#12131c" }, trueForm: 'wonhon',
+          id: 'd5_zero', voice: 'characters/char_d5_zero.mp3', name: '백소희', title: '출석번호 0번', role: 'student', gender: 'f', imgBase: 'sohee_1993', look: { style: "hime", gender: "f", role: "student", expr: "sad", skin: "#cbd5e1", hair: "#090a0c", outfit: "sailor_1993", bg: "#12131c" }, trueForm: 'wonhon',
           dialogue: ['선생님... 출석부 맨 앞장 맨 위 칸 보셨어요? 제 이름이 거기 적혀 있을 텐데.'],
           questions: [{ q: '출석번호가 0번이라고?', a: '1번 앞자리요. 아무도 저를 부르지 않아서 직접 내려왔어요.' }],
           checkResult: '⚠ 출석번호 0번 — 학적부 말소 대상자.',
@@ -718,15 +718,15 @@ window.GAME_DATA = {
         { text: '당신 자신의 목소리가 들리는 전화가 오면 절대로 끊지 말고 끝까지 들으십시오.', isNew: true }
       ],
       cctvAnomalies: [
-        { id: 'anom_d6_cam_only', cam: 'cam03', title: 'CCTV에서만 보이는 학생', hint: 'CAM 03 2층 복도 끝 학생 인영 (창구엔 없음)', visual: 'figure', lore: 'lore_18', counter: 'record' },
+        { id: 'anom_d6_cam_only', voice: 'events/cctv_whisper.mp3', cam: 'cam03', title: 'CCTV에서만 보이는 학생', hint: 'CAM 03 2층 복도 끝 학생 인영 (창구엔 없음)', visual: 'figure', lore: 'lore_18', counter: 'record' },
         { id: 'anom_d6_basement', cam: 'cam11', title: '지하 창고 문 열림', hint: 'CAM 11 지하 창고 셔터 개방 감지', visual: 'figure', lore: 'lore_20', counter: 'lock' }
       ],
       phoneEvents: [
-        { id: 'call_d6_prev', atVisitor: 1, caller: '전임 당직자 오세훈 (발신불명)', text: '여보세요? 후임자 분이죠? 절대 학생들에게 문을 함부로 열어주지 마세요. 하지만 1993년 아이들은... 진실을 밝혀줘야 끝납니다.', lore: 'lore_20' },
-        { id: 'call_d6_self', atVisitor: 4, caller: '당직실 내선 104 (자기 자신)', text: '(수화기 너머로 똑같은 당신의 목소리가 들린다.) "지금 네 뒤에 서 있는 건 학생이 아니야. 뒤돌아보지 마."', eerie: true, lore: 'lore_23' }
+        { id: 'call_d6_prev', voice: 'phone/call_d6_prev.mp3', atVisitor: 1, caller: '전임 당직자 오세훈 (발신불명)', text: '여보세요? 후임자 분이죠? 절대 학생들에게 문을 함부로 열어주지 마세요. 하지만 1993년 아이들은... 진실을 밝혀줘야 끝납니다.', lore: 'lore_20' },
+        { id: 'call_d6_self', voice: 'phone/call_d6_self.mp3', atVisitor: 4, caller: '당직실 내선 104 (자기 자신)', text: '(수화기 너머로 똑같은 당신의 목소리가 들린다.) "지금 네 뒤에 서 있는 건 학생이 아니야. 뒤돌아보지 마."', eerie: true, lore: 'lore_23' }
       ],
       paEvents: [
-        { id: 'pa_d6_1', atVisitor: 3, title: '교내 방송 (새벽 출석 확인)', text: '1993년 2학년 4반... 조은비... 1학년 2반... 서진우... 3학년 5반... 임채원... 대답하세요.', anomalous: true, lore: 'lore_07' }
+        { id: 'pa_d6_1', voice: 'broadcast/pa_d6_1.mp3', atVisitor: 3, title: '교내 방송 (새벽 출석 확인)', text: '1993년 2학년 4반... 조은비... 1학년 2반... 서진우... 3학년 5반... 임채원... 대답하세요.', anomalous: true, lore: 'lore_07' }
       ],
       visitors: [
         {
@@ -849,10 +849,10 @@ window.GAME_DATA = {
         { id: 'anom_d7_all', cam: 'cam06', title: '음악실·복도 동시 이상', hint: 'CAM 06 음악실 문 개방 및 피아노 소리', visual: 'figure', lore: 'lore_30', counter: 'record' }
       ],
       phoneEvents: [
-        { id: 'call_d7_truth', atVisitor: 3, caller: '교무실 (오래된 녹음)', text: '1993년 11월 9일... 교장이 책임을 피하려고 별관 비상구 문을 잠근 채 화재를 은폐했다. 당직일지 원본은 지하 창고에 있다.', lore: 'lore_30' }
+        { id: 'call_d7_truth', voice: 'phone/call_d7_truth.mp3', atVisitor: 3, caller: '교무실 (오래된 녹음)', text: '1993년 11월 9일... 교장이 책임을 피하려고 별관 비상구 문을 잠근 채 화재를 은폐했다. 당직일지 원본은 지하 창고에 있다.', lore: 'lore_30' }
       ],
       paEvents: [
-        { id: 'pa_d7_final', atVisitor: 5, title: '마지막 교내 방송', text: '세화고등학교 전교생에게 알립니다. 야간자율학습이 모두 종료되었습니다. 이제 집으로 돌아가십시오.', anomalous: false, lore: 'lore_30' }
+        { id: 'pa_d7_final', voice: 'broadcast/pa_d7_final.mp3', atVisitor: 5, title: '마지막 교내 방송', text: '세화고등학교 전교생에게 알립니다. 야간자율학습이 모두 종료되었습니다. 이제 집으로 돌아가십시오.', anomalous: false, lore: 'lore_30' }
       ],
       visitors: [
         {
@@ -915,7 +915,7 @@ window.GAME_DATA = {
           }
         },
         {
-          id: 'd7_fake_self', name: '당직자?', title: '낯익은 얼굴의 방문객', role: 'staff', gender: 'm', imgBase: 'guard_fake', look: { style: "parted", gender: "m", role: "janitor", expr: "shifty", skin: "#c8d0cc", hair: "#111312", outfit: "coat", cloth: "#1f2937", bg: "#0d1412" }, trueForm: 'anomaly',
+          id: 'd7_fake_self', voice: 'characters/char_d7_fake_self.mp3', name: '당직자?', title: '낯익은 얼굴의 방문객', role: 'staff', gender: 'm', imgBase: 'guard_fake', look: { style: "parted", gender: "m", role: "janitor", expr: "shifty", skin: "#c8d0cc", hair: "#111312", outfit: "coat", cloth: "#1f2937", bg: "#0d1412" }, trueForm: 'anomaly',
           dialogue: ['교대 시간입니다. 이제 제가 당직실에 들어갈 테니 당신은 그만 나오시죠?'],
           questions: [{ q: '당신은 누구지?', a: '내일 아침부터 이 학교의 새로운 당직자입니다. 아니면... 당신이 남으시겠습니까?' }],
           checkResult: '⚠ 신분증 없음. 정체불명의 당직실 침입자.',
@@ -985,7 +985,7 @@ window.GAME_DATA = {
   /* ---------- 멀티 엔딩 (6종) ---------- */
   endings: [
     {
-      id: 'all_home',
+      id: 'all_home', voice: 'endings/end_all_home.mp3',
       title: '모든 학생의 귀가',
       hanja: '歸',
       tone: 'dawn',

@@ -41,6 +41,7 @@ window.Comms = (() => {
     Sound.click();
     activeCall.answered = true;
     if (activeCall.eerie) Sound.eerie();
+    if (activeCall.voice && window.Voice) Voice.play(activeCall.id, activeCall.voice, { priority: 3 });
     renderPhone();
   }
 
@@ -49,6 +50,7 @@ window.Comms = (() => {
     const c = activeCall;
     activeCall = null;
     Sound.click();
+    if (c.voice && window.Voice) Voice.stop(false);
     renderPhone();
     updateBadges();
     if (callHandler) callHandler(c, actionKey);
@@ -68,6 +70,7 @@ window.Comms = (() => {
     activePA = Object.assign({ cut: false }, paObj);
     Sound.paChime();
     if (paObj.bell) setTimeout(() => Sound.schoolBell(), 450);
+    if (paObj.voice && window.Voice) setTimeout(() => { if (activePA && activePA.id === paObj.id) Voice.play(paObj.id, paObj.voice, { priority: 2 }); }, 750);
     renderPA();
     updateBadges();
   }
@@ -81,6 +84,7 @@ window.Comms = (() => {
       if (paHandler) paHandler(activePA, 'curfew');
     } else if (action === 'cut') {
       Sound.cctvSwitch();
+      if (window.Voice) Voice.stop(true);
       if (activePA) {
         const p = activePA;
         activePA = null;

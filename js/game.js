@@ -212,6 +212,10 @@
     if (!Sound.ambientOn) Sound.setAmbient(false);
     Sound.startAmbient(d.id);
     Sound.playBGM('bgm_night');
+    if (window.Voice) {
+      Voice.stop(true);
+      if (d.id === 1) Voice.play('intro_narration', 'intro/intro_narration.mp3', { priority: 2 });
+    }
 
     $('#tb-day').textContent = `DAY ${d.id}`;
     $('#tb-date').textContent = d.subtitle;
@@ -230,7 +234,10 @@
     // 일차 시작 시 CCTV 이상현상 및 방송 예약
     (d.cctvAnomalies || []).forEach((anom, idx) => {
       setTimeout(() => {
-        if ($('#screen-game').classList.contains('active')) CCTV.triggerAnomaly(anom);
+        if ($('#screen-game').classList.contains('active')) {
+          CCTV.triggerAnomaly(anom);
+          if (anom.voice && window.Voice) Voice.play(anom.id, anom.voice, { priority: 1 });
+        }
       }, 2800 + idx * 6000);
     });
 
@@ -338,6 +345,9 @@
     }, 350);
     renderQuestions();
     say(v.title, v.dialogue);
+    if (v.voice && window.Voice) {
+      setTimeout(() => { if (cur && cur.v && cur.v.id === v.id) Voice.play(v.id, v.voice, { priority: 2 }); }, 420);
+    }
     lockStamps(false);
   }
 
@@ -805,6 +815,7 @@
     if (!last) { S.dayIdx++; S.visitorIdx = 0; Store.setSave(S); }
     show('screen-settle');
     Sound.paper();
+    if (window.Voice) Voice.stop(true);
     loadAdSenseOnce();
   }
 
@@ -877,6 +888,7 @@
 
   function showEnding(id) {
     Sound.stopAmbient();
+    if (window.Voice) Voice.stop(true);
     const e = D.endings.find(x => x.id === id) || D.endings[2];
     Store.unlockEnding(id);
     Store.clearSave();
@@ -894,6 +906,7 @@
       <div>📓 학교 괴담 도감: <b>${Store.getLore().length} / ${D.lore.length}</b> · 수집 엔딩: <b>${Store.getEndings().length} / ${D.endings.length}</b></div>`;
     Sound.endingTheme(e.tone);
     Sound.playBGM('bgm_ending');
+    if (e.voice && window.Voice) Voice.play('end_' + e.id, e.voice, { priority: 3 });
   }
 
   function shareText(isSettle = false) {
@@ -970,12 +983,29 @@
     Sound.resume(); Sound.click();
     const st = Store.getSettings();
     const volPct = Math.round(Sound.volume * 100);
+    const bgmPct = Math.round((st.bgmVolume !== undefined ? st.bgmVolume : 0.85) * 100);
+    const sfxPct = Math.round((st.sfxVolume !== undefined ? st.sfxVolume : 0.85) * 100);
+    const voicePct = Math.round((st.voiceVolume !== undefined ? st.voiceVolume : 0.9) * 100);
+    const voiceOn = st.voiceEnabled !== false;
     openModal(`<h2>⚙ 환경 설정</h2>
       <div class="sound-box">
         <div class="sound-row">
           <label for="m-vol">🔊 전체 음량 (<b id="m-vol-val">${volPct}%</b>)</label>
           <input type="range" id="m-vol" min="0" max="100" value="${volPct}">
         </div>
+        <div class="sound-row">
+          <label for="m-bgm">🎵 배경음악 음량 (<b id="m-bgm-val">${bgmPct}%</b>)</label>
+          <input type="range" id="m-bgm" min="0" max="100" value="${bgmPct}">
+        </div>
+        <div class="sound-row">
+          <label for="m-sfx">🔔 효과음 음량 (<b id="m-sfx-val">${sfxPct}%</b>)</label>
+          <input type="range" id="m-sfx" min="0" max="100" value="${sfxPct}">
+        </div>
+        <div class="sound-row">
+          <label for="m-voice">🎙 음성 음량 (<b id="m-voice-val">${voicePct}%</b>)</label>
+          <input type="range" id="m-voice" min="0" max="100" value="${voicePct}">
+        </div>
+        <div class="sound-row"><label><input type="checkbox" id="opt-voice" ${voiceOn ? 'checked' : ''}> AI 음성 연출 사용</label></div>
         <div class="sound-row"><label><input type="checkbox" id="opt-flicker" ${st.noFlicker ? 'checked' : ''}> 화면 깜빡임 효과 비활성화</label></div>
         <div class="sound-row"><label><input type="checkbox" id="opt-shake" ${st.noShake ? 'checked' : ''}> 화면 흔들림 효과 비활성화</label></div>
         <div class="sound-row"><label><input type="checkbox" id="opt-large" ${st.largeText ? 'checked' : ''}> 큰 글씨 모드</label></div>
@@ -991,12 +1021,34 @@
       Sound.setVolume(v);
       Store.setSettings({ volume: v, muted: Sound.muted });
     };
+    $('#m-bgm').oninput = e => {
+      const v = Number(e.target.value) / 100;
+      $('#m-bgm-val').textContent = e.target.value + '%';
+      Sound.setBgmVolume(v);
+      Store.setSettings({ bgmVolume: v });
+    };
+    $('#m-sfx').oninput = e => {
+      const v = Number(e.target.value) / 100;
+      $('#m-sfx-val').textContent = e.target.value + '%';
+      Sound.setSfxVolume(v);
+      Store.setSettings({ sfxVolume: v });
+    };
+    $('#m-voice').oninput = e => {
+      const v = Number(e.target.value) / 100;
+      $('#m-voice-val').textContent = e.target.value + '%';
+      if (window.Voice) Voice.setVolume(v);
+      Store.setSettings({ voiceVolume: v });
+    };
+    $('#opt-voice').onchange = e => {
+      if (window.Voice) Voice.setEnabled(e.target.checked);
+      Store.setSettings({ voiceEnabled: e.target.checked });
+    };
     $('#opt-flicker').onchange = e => { Store.setSettings({ noFlicker: e.target.checked }); applyAccessibility(); };
     $('#opt-shake').onchange = e => { Store.setSettings({ noShake: e.target.checked }); applyAccessibility(); };
     $('#opt-large').onchange = e => { Store.setSettings({ largeText: e.target.checked }); applyAccessibility(); };
     $('#m-reset').onclick = () => {
       if (confirm('진행 상황, 괴담 도감, 엔딩 기록을 모두 초기화할까요?')) {
-        Store.resetAll(); closeModal(); Sound.stopAmbient(); refreshTitle(); show('screen-title'); toast('모든 데이터를 초기화했습니다.');
+        Store.resetAll(); closeModal(); Sound.stopAmbient(); if (window.Voice) Voice.resetSession(); refreshTitle(); show('screen-title'); toast('모든 데이터를 초기화했습니다.');
       }
     };
   }
@@ -1019,7 +1071,7 @@
     $('#m-help').onclick = openHelp;
     $('#m-codex').onclick = openCodex;
     $('#m-settings').onclick = openSettingsModal;
-    $('#m-title').onclick = () => { closeModal(); Sound.stopAmbient(); refreshTitle(); show('screen-title'); };
+    $('#m-title').onclick = () => { closeModal(); Sound.stopAmbient(); if (window.Voice) Voice.stop(true); refreshTitle(); show('screen-title'); Sound.playBGM('bgm_title'); };
   }
 
   /* =========================================================
@@ -1028,8 +1080,15 @@
   function init() {
     const st = Store.getSettings();
     if (st.volume !== undefined) Sound.setVolume(st.volume);
+    if (st.bgmVolume !== undefined) Sound.setBgmVolume(st.bgmVolume);
+    if (st.sfxVolume !== undefined) Sound.setSfxVolume(st.sfxVolume);
     Sound.setMuted(!!st.muted);
     Sound.setAmbient(st.ambient !== false);
+    if (window.Voice) {
+      Voice.setEnabled(st.voiceEnabled !== false);
+      if (st.voiceVolume !== undefined) Voice.setVolume(st.voiceVolume);
+      Voice.setMuted(!!st.muted);
+    }
     applyAccessibility();
     syncSoundButtons();
     refreshTitle();
@@ -1121,7 +1180,7 @@
     $('#btn-share').addEventListener('click', () => share(false));
     $('#btn-ending-codex').addEventListener('click', openCodex);
     $('#btn-restart').addEventListener('click', newGame);
-    $('#btn-to-title').addEventListener('click', () => { Sound.click(); refreshTitle(); show('screen-title'); Sound.playBGM('bgm_title'); });
+    $('#btn-to-title').addEventListener('click', () => { Sound.click(); if (window.Voice) Voice.stop(true); refreshTitle(); show('screen-title'); Sound.playBGM('bgm_title'); });
     $('#modal-close').addEventListener('click', closeModal);
     $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
 
@@ -1134,7 +1193,7 @@
     bindLens();
     window.addEventListener('resize', () => Object.values(docs).forEach(n => setPos(n, n.offsetLeft, n.offsetTop)));
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden) { Sound.stopAmbient(); Sound.stopBGM(); }
+      if (document.hidden) { Sound.stopAmbient(); Sound.stopBGM(); if (window.Voice) Voice.stop(true); }
       else if ($('#screen-game').classList.contains('active')) { Sound.startAmbient(day().id); Sound.playBGM('bgm_night'); }
       else if ($('#screen-title').classList.contains('active')) { Sound.playBGM('bgm_title'); }
     });
