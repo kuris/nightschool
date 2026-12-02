@@ -807,13 +807,37 @@
     Sound.paper();
   }
 
+  function runNextNightAd(onDone) {
+    let done = false;
+    const finish = () => { if (done) return; done = true; onDone(); };
+    if (typeof window.adBreak !== 'function') return finish();
+    const timer = setTimeout(finish, 1200);
+    try {
+      window.adBreak({
+        type: 'next',
+        name: 'next-night',
+        beforeAd: () => { clearTimeout(timer); Sound.stopBGM(); },
+        afterAd: () => {},
+        adBreakDone: () => { clearTimeout(timer); finish(); }
+      });
+    } catch (e) {
+      clearTimeout(timer);
+      finish();
+    }
+  }
+
   function afterSettle() {
     Sound.click();
-    if (S.risk >= CFG.riskMax) return showEnding('missing');
-    if (S.dayLog === null && Store.getSave() && Store.getSave().dayIdx === S.dayIdx && S.dayIdx < D.days.length && $('#btn-next-day').textContent !== '최종 결말 확인') {
-      return goIntro();
-    }
-    showEnding(determineEnding());
+    const btn = $('#btn-next-day');
+    if (btn) btn.disabled = true;
+    runNextNightAd(() => {
+      if (btn) btn.disabled = false;
+      if (S.risk >= CFG.riskMax) return showEnding('missing');
+      if (S.dayLog === null && Store.getSave() && Store.getSave().dayIdx === S.dayIdx && S.dayIdx < D.days.length && $('#btn-next-day').textContent !== '최종 결말 확인') {
+        return goIntro();
+      }
+      showEnding(determineEnding());
+    });
   }
 
   /* =========================================================
