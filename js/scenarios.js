@@ -9,7 +9,7 @@ window.GAME_DATA = {
     accuracyBonus: 5000,
     finePerMistake: 8000,
     riskMax: 100,
-    shareUrl: 'https://nightschool.vercel.app/'
+    shareUrl: 'https://nightschool.chatgpts.kr/'
   },
 
   images: {

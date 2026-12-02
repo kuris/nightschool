@@ -47,4 +47,4 @@ nightschool/
 ## Vercel 배포
 - **GitHub 저장소:** `https://github.com/kuris/nightschool` (`main` 브랜치)
 - **Framework Preset:** Other (정적 HTML/CSS/JS 사이트, 빌드 커맨드 없음, 출력 디렉터리 `.`)
-- **목표 배포 주소:** `https://nightschool.vercel.app/`
+- **목표 배포 주소:** `https://nightschool.chatgpts.kr/`

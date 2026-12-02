@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://nightschool.vercel.app/sitemap.xml
+Sitemap: https://nightschool.chatgpts.kr/sitemap.xml
