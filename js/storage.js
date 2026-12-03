@@ -5,6 +5,20 @@
 window.Store = (() => {
   const KEY = 'nightschool-v1';
   const VERSION = 1;
+  let writable = true;
+
+  function checkWritable() {
+    try {
+      const k = '__nightschool_test__';
+      localStorage.setItem(k, '1');
+      localStorage.removeItem(k);
+      writable = true;
+    } catch (e) {
+      writable = false;
+    }
+    return writable;
+  }
+  checkWritable();
 
   const blank = () => ({
     version: VERSION,
@@ -50,7 +64,10 @@ window.Store = (() => {
     try {
       d.version = VERSION;
       localStorage.setItem(KEY, JSON.stringify(d));
-    } catch (e) {}
+      writable = true;
+    } catch (e) {
+      writable = false;
+    }
   }
 
   function update(fn) {
@@ -61,6 +78,7 @@ window.Store = (() => {
   }
 
   return {
+    isWritable: () => writable,
     getVersion: () => VERSION,
     getSave: () => read().save,
     setSave: s => update(d => { d.save = JSON.parse(JSON.stringify(s)); }),

@@ -97,7 +97,7 @@ window.GAME_DATA = {
       ],
       rules: [
         { text: '오후 10시 이후 모든 학생은 귀가해야 합니다.', isNew: true },
-        { text: '학생증과 귀가 허가증의 <b>성명·학번</b>이 출석부와 일치해야 합니다.', isNew: true },
+        { text: '학생증의 <b>성명·학번·소속</b>과 귀가 허가증의 <b>성명·소속</b>이 출석부와 일치해야 합니다.', isNew: true },
         { text: '학생증 사진과 방문자의 얼굴이 다르면 <b>신원 재확인</b> 후 보류하십시오.', isNew: true }
       ],
       cctvAnomalies: [
