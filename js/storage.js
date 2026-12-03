@@ -35,7 +35,12 @@ window.Store = (() => {
       voiceVolume: 0.9,
       noFlicker: false,
       noShake: false,
-      largeText: false
+      largeText: false,
+      visitorAnim: 'normal',
+      sceneFx: 'normal',
+      typeSpeed: 'normal',
+      ambientSfxVolume: 0.8,
+      fastMode: false
     },
     plays: 0
   });
