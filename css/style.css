@@ -535,13 +535,13 @@ b { font-weight: 700; }
 }
 .cctv-anomaly-layer { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
 .cctv-ghost-wrap {
-  position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: center;
-  background: radial-gradient(circle at 50% 55%, rgba(34, 60, 44, .14), rgba(0, 0, 0, .28) 78%);
+  position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: flex-end; padding-right: 16%;
+  background: radial-gradient(circle at 68% 58%, rgba(16, 28, 22, .12), rgba(0, 0, 0, .24) 78%);
 }
 .cctv-ghost-svg {
-  width: 44%; height: 84%; opacity: .94;
-  filter: drop-shadow(0 0 10px rgba(134, 239, 172, .24)) drop-shadow(0 0 12px rgba(0,0,0,.85));
-  animation: cctvGhostFlicker 3.6s steps(2, end) infinite;
+  width: 28%; height: 74%; opacity: .88;
+  filter: contrast(1.15) drop-shadow(0 0 8px rgba(0, 0, 0, .85));
+  animation: cctvGhostFlicker 4.4s steps(2, end) infinite;
 }
 @keyframes cctvGhostFlicker {
   0%, 92%, 100% { opacity: .82; transform: translate(0, 0); }

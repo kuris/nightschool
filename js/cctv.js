@@ -125,34 +125,34 @@ window.CCTV = (() => {
     if (!anom) return '';
     if (anom.visual === 'figure') {
       return `<div class="cctv-ghost-wrap">
-        <svg class="cctv-ghost-svg" viewBox="0 0 240 220" xmlns="http://www.w3.org/2000/svg">
+        <svg class="cctv-ghost-svg" viewBox="0 0 240 260" xmlns="http://www.w3.org/2000/svg">
           <defs>
-            <filter id="ghostBlur" x="-20%" y="-20%" width="140%" height="140%">
-              <feGaussianBlur stdDeviation="1.6"/>
+            <filter id="ghostBlur" x="-25%" y="-25%" width="150%" height="150%">
+              <feGaussianBlur stdDeviation="2.8"/>
             </filter>
-            <linearGradient id="ghostFade" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#223b2c" stop-opacity="0.94"/>
-              <stop offset="68%" stop-color="#192d22" stop-opacity="0.86"/>
-              <stop offset="100%" stop-color="#112018" stop-opacity="0.18"/>
+            <linearGradient id="ghostBody" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#070d0a" stop-opacity="0.92"/>
+              <stop offset="55%" stop-color="#0b1410" stop-opacity="0.84"/>
+              <stop offset="100%" stop-color="#09110d" stop-opacity="0.12"/>
+            </linearGradient>
+            <linearGradient id="ghostRim" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#4d7c5f" stop-opacity="0.18"/>
+              <stop offset="50%" stop-color="#070d0a" stop-opacity="0"/>
+              <stop offset="100%" stop-color="#4d7c5f" stop-opacity="0.12"/>
             </linearGradient>
           </defs>
-          <!-- 바닥 그림자 -->
-          <ellipse cx="120" cy="204" rx="44" ry="8" fill="#040806" opacity="0.6" filter="url(#ghostBlur)"/>
-          <!-- 비틀린 고개 · 긴 머리카락 · 구부정한 교복 실루엣 (야간 투시 윤곽 대비 보강) -->
-          <g filter="url(#ghostBlur)" stroke="#86efac" stroke-opacity="0.42" stroke-width="1.4">
-            <path d="M104 42 C96 48 92 66 95 86 L99 88 C99 74 102 62 108 56 Z" fill="url(#ghostFade)"/>
-            <path d="M134 40 C143 48 147 68 143 92 L138 92 C140 74 137 60 130 54 Z" fill="url(#ghostFade)"/>
-            <!-- 머리 (약간 왼쪽으로 꺾인 각도) -->
-            <ellipse cx="118" cy="48" rx="14" ry="17" transform="rotate(-11 118 48)" fill="#1d3326"/>
-            <!-- 흐트러진 앞머리/머리카락 가닥 -->
-            <path d="M104 46 Q102 68 97 96 M110 38 Q106 62 103 88 M128 38 Q134 64 139 94 M133 48 Q138 72 142 102" stroke="#0c1811" stroke-width="2.4" fill="none" stroke-linecap="round"/>
-            <!-- 목 & 구부정한 어깨 · 축 늘어진 팔 · 치마/외투 밑단 -->
-            <path d="M112 63 L124 63 L127 74 L145 84 C153 96 154 132 150 158 L143 156 C144 134 143 112 138 98 L139 148 L145 202 L93 202 L99 148 L100 98 C94 114 93 136 94 158 L87 159 C84 132 86 96 94 84 L110 74 Z" fill="url(#ghostFade)"/>
+          <!-- 바닥 투영 그림자 -->
+          <ellipse cx="120" cy="242" rx="38" ry="7" fill="#020403" opacity="0.72" filter="url(#ghostBlur)"/>
+          <!-- 저해상도 야간 CCTV 모션 잔상 -->
+          <g opacity="0.28" transform="translate(-6, 0)" filter="url(#ghostBlur)">
+            <ellipse cx="120" cy="48" rx="13" ry="16" fill="#182b20"/>
+            <path d="M98 72 C104 66 136 66 142 72 L152 146 L142 150 L137 110 L139 236 L101 236 L103 110 L98 150 L88 146 Z" fill="#182b20"/>
           </g>
-          <!-- 어둠 속 희미한 안광 -->
-          <g opacity="0.72" filter="url(#ghostBlur)">
-            <ellipse cx="112" cy="47" rx="1.8" ry="1.2" fill="#dcfce7"/>
-            <ellipse cx="122" cy="45" rx="1.8" ry="1.2" fill="#dcfce7"/>
+          <!-- 실제 인체 비율의 어둡고 흐릿한 인물 실루엣 (고개 살짝 숙임) -->
+          <g filter="url(#ghostBlur)">
+            <ellipse cx="121" cy="48" rx="13.5" ry="16.5" transform="rotate(-5 121 48)" fill="#060b08"/>
+            <path d="M114 62 L126 62 L129 70 L146 78 C151 94 152 126 149 152 L142 151 L139 108 L142 238 L98 238 L101 108 L98 151 L91 152 C88 126 89 94 94 78 L111 70 Z" fill="url(#ghostBody)"/>
+            <path d="M114 62 L126 62 L129 70 L146 78 L142 238 L98 238 L94 78 L111 70 Z" fill="url(#ghostRim)"/>
           </g>
         </svg>
       </div>`;
